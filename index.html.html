@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Servis rapor yazıcı</title>
+<meta name="claude:search" content="Teknik servis için rapor metni üreten Türkçe araç. Ürün türünü, müşteri şikâyetini ve yapılan işlemleri seçersiniz ya da kendi sözlerinizle yazarsınız; normal, uzun veya çok uzun detaylı servis raporu paragrafları oluşur. Anakart, ekran kartı, güç kaynağı, RAM, SSD, laptop ve monitör için arıza tespit ve test raporu yazıcı olarak da bilinir.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Servis masası: solda girdi kartları (ürün, şikâyet, işlem, sonuç), sağda yapışkan rapor kâğıdı. */
+:root{
+  --bg:#f1f4f0; --surface:#ffffff; --surface-2:#e8eee9; --ink:#13201a; --ink-2:#4b5c54; --line:#cfd9d2;
+  --accent:#0b6b55; --accent-ink:#ffffff; --accent-soft:#d9eee5; --copper:#9b4f17;
+  --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-head:'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1310; --surface:#141d19; --surface-2:#1b2722; --ink:#e3ece7; --ink-2:#9db0a7; --line:#27362f;
+    --accent:#3fbf97; --accent-ink:#06150f; --accent-soft:#16352b; --copper:#e29a62; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1310; --surface:#141d19; --surface-2:#1b2722; --ink:#e3ece7; --ink-2:#9db0a7; --line:#27362f;
+  --accent:#3fbf97; --accent-ink:#06150f; --accent-soft:#16352b; --copper:#e29a62; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);padding-block:22px 96px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{display:flex;gap:16px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px}
+.eyebrow{font:500 12px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--copper);margin:0 0 4px}
+h1{font:600 30px/1.1 var(--f-head);margin:0;text-wrap:balance}
+.sub{margin:6px 0 0;color:var(--ink-2);max-width:56ch}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card h2{font:600 18px/1.2 var(--f-head);margin:0 0 4px}
+.hint{margin:0 0 12px;color:var(--ink-2);font-size:13.5px}
+label.lbl{display:block;font:500 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:14px 0 6px}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 13px;cursor:pointer;font-size:14px;text-align:left}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"],.chip[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+
+textarea,input[type=text],input[type=number],select{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 11px}
+textarea{resize:vertical;line-height:1.55}
+textarea:focus,input:focus,select:focus{border-color:var(--accent)}
+
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.pair>div{min-width:0}
+.pair .lbl{margin-top:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-height:4px}
+.tag{font:500 12px var(--f-mono);border:1px solid var(--copper);color:var(--copper);border-radius:4px;padding:2px 7px}
+.tag.dim{border-style:dashed;border-color:var(--line);color:var(--ink-2)}
+
+.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
+.test{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:9px 11px;cursor:pointer;min-width:0}
+.test.on{border-color:var(--accent);background:var(--accent-soft)}
+.test input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);flex:none;margin:0}
+.test .t-name{flex:1 1 130px;min-width:0;font-size:14px}
+.dur{display:flex;gap:6px;flex:1 1 100%;padding-left:27px}
+.dur input{width:76px;padding:5px 8px}
+.dur select{width:auto;padding:5px 8px}
+.dur[hidden]{display:none!important}
+
+.paper{position:sticky;top:calc(16px + env(safe-area-inset-top,0px));background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.paper-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.paper-head .lbl2{font:500 12px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;max-width:100%}
+.seg button{border:0;background:var(--surface);padding:6px 12px;cursor:pointer;font-size:14px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
+#out{min-height:22rem;height:min(64vh,40rem);font-size:15px;line-height:1.7}
+.stale{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid var(--copper);border-radius:6px;padding:8px 10px;margin-bottom:10px;font-size:13.5px}
+.stale[hidden]{display:none!important}
+.paper-foot{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:12px}
+.paper-foot .count{margin-left:auto;font:400 12px var(--f-mono);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;color:var(--ink-2);cursor:pointer}
+.chk input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+
+.mbar{display:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(8px);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);
+  padding:8px 14px;border-radius:6px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .paper{position:static}
+  #out{height:26rem}
+  .mbar{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+    padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  .mbar .btn{flex:1}
+  h1{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Teknik servis</p>
+      <h1>Servis rapor yazıcı</h1>
+      <p class="sub">Ürünü, müşterinin şikâyetini ve yaptığınız işlemleri seçin ya da kendi sözlerinizle yazın. Rapor metni hemen hazırlanır.</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn" id="btn-example">Örnek yükle</button>
+      <button type="button" class="btn" id="btn-clear">Temizle</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="col">
+      <section class="card">
+        <h2>Ürün</h2>
+        <p class="hint">Ürüne göre şikâyet ve işlem seçenekleri değişir.</p>
+        <div class="chips" id="products" role="radiogroup" aria-label="Ürün türü"></div>
+      </section>
+
+      <section class="card">
+        <h2>Şikâyet ve çözüm</h2>
+        <p class="hint">İkisini yan yana yazın. Yazdığınız anda rapor metni güncellenir.</p>
+        <div class="pair">
+          <div>
+            <label class="lbl" for="cText">Müşterinin şikâyeti</label>
+            <textarea id="cText" rows="4" placeholder="örn: sürekli bios ekranına düşüyor, windowsa geçmiyor"></textarea>
+            <div class="tags" id="ctags"></div>
+          </div>
+          <div>
+            <label class="lbl" for="wText">Yapılan işlem / çözüm</label>
+            <textarea id="wText" rows="4" placeholder="örn: windows kurdum, 2 saat oyun testi yaptım, ram testi"></textarea>
+            <div class="tags" id="wtags"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Şikâyet seçenekleri</h2>
+        <p class="hint">İsterseniz hazır şikâyetlerden seçin. Hiçbiri kendiliğinden seçilmez.</p>
+        <div class="chips" id="cchips"></div>
+      </section>
+
+      <section class="card">
+        <h2>İşlem</h2>
+        <p class="hint">Yaptığınız işlemleri siz işaretleyin. Süreli testlerde süreyi girebilirsiniz.</p>
+        <div class="tests" id="tests"></div>
+      </section>
+
+      <section class="card">
+        <h2>Sonuç</h2>
+        <p class="hint">Seçmezseniz sonuç paragrafı yazılmaz. Seçtiğiniz sonuca göre son paragraf oluşur.</p>
+        <div class="chips" id="results" role="radiogroup" aria-label="Sonuç"></div>
+        <div id="detailWrap" hidden>
+          <label class="lbl" id="detailLabel" for="detail">Tespit edilen durum</label>
+          <input type="text" id="detail" autocomplete="off">
+        </div>
+      </section>
+    </div>
+
+    <aside class="paper" id="paper" aria-label="Rapor metni">
+      <div class="paper-head">
+        <span class="lbl2">Servis raporu</span>
+        <div class="seg" id="levels" role="radiogroup" aria-label="Metin uzunluğu"></div>
+      </div>
+      <div class="stale" id="stale" hidden>
+        <span>Metni elle düzenlediniz. Yeni seçimler henüz uygulanmadı.</span>
+        <button type="button" class="btn" id="btn-apply">Yeniden oluştur</button>
+      </div>
+      <label class="lbl2" for="out" style="position:absolute;left:-9999px">Rapor metni</label>
+      <textarea id="out" spellcheck="false" placeholder="Ürünü, şikâyeti ve yapılan işlemi seçin ya da yazın. Rapor metni siz yazdıkça burada oluşur."></textarea>
+      <div class="paper-foot">
+        <button type="button" class="btn primary" id="btn-copy">Kopyala</button>
+        <button type="button" class="btn" id="btn-regen">Farklı yaz</button>
+        <label class="chk"><input type="checkbox" id="gap" checked> Paragraflar arası boş satır</label>
+        <span class="count" id="count"></span>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="mbar">
+  <button type="button" class="btn" id="m-go">Rapora git</button>
+  <button type="button" class="btn primary" id="m-copy">Kopyala</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var norm=function(s){return s.toLowerCase().replace(/̇/g,'')};
+var lcf=function(s){return /^[A-ZÇĞİÖŞÜ]{2}/.test(s)?s:s.charAt(0).toLocaleLowerCase('tr')+s.slice(1)};
+var join=function(a,conj){conj=conj||'ve';return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' '+conj+' '+a[a.length-1]};
+var uniq=function(a){return a.filter(function(x,i){return a.indexOf(x)===i})};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- Veri ---------- */
+var P={
+  anakart:{label:'Anakart',n:'Anakart',lead:'Anakart üzerindeki',sys:true,
+    ports:['2.0 ve 3.0 dahil USB portları','ses girişleri','PCI_E slotları','Ethernet portu','M.2 SSD yuvaları','SATA girişleri','RAM slotları'],
+    portLabel:'Portlar ve slotlar (USB, ses, PCI_E, LAN, M.2, SATA, RAM)',
+    detNoun:'İşlemci, RAM ve depolama birimlerinin',detOk:'sistem tarafından doğru şekilde algılandığı',
+    tests:['post','bios','cmos','win','restart','memtest','driver','fiziksel','detect','ports','oyun','stres','uzun','temp']},
+  ekrankarti:{label:'Ekran kartı',n:'Ekran kartı',lead:'Ekran kartı üzerindeki',sys:true,
+    ports:['HDMI ve DisplayPort çıkışları','PCI_E bağlantı yuvası','ek güç konnektörleri','fan yapısı'],
+    portLabel:'Çıkışlar, PCI_E ve güç konnektörleri',
+    detNoun:'Ekran kartının',detOk:'sistem tarafından doğru model ve bellek bilgileriyle algılandığı',
+    tests:['post','gpu','fiziksel','driver','detect','ports','oyun','stres','uzun','temp','restart']},
+  psu:{label:'Güç kaynağı',n:'Güç kaynağı',lead:'Güç kaynağı üzerindeki',sys:true,
+    ports:['24 pin ana güç konnektörü','CPU güç konnektörleri','PCI_E güç konnektörleri','SATA ve Molex çıkışları','fan yapısı'],
+    portLabel:'Güç konnektörleri ve çıkışlar',
+    detNoun:'',detOk:'',
+    tests:['post','psu','fiziksel','ports','stres','uzun','temp','restart']},
+  ram:{label:'RAM',n:'RAM bellek',lead:'Bellek modülü üzerindeki',sys:true,
+    ports:['altın kontak yüzeyleri','bellek çipleri','ısı yayıcı yapısı'],
+    portLabel:'Kontak yüzeyleri ve çip yapısı',
+    detNoun:'Bellek modülünün',detOk:'sistem tarafından doğru kapasite ve frekans değerleriyle algılandığı',
+    tests:['post','bios','memtest','fiziksel','detect','ports','oyun','stres','uzun','restart']},
+  ssd:{label:'SSD / depolama',n:'SSD',lead:'SSD üzerindeki',sys:true,
+    ports:['M.2 / SATA bağlantı arabirimi','NAND bellek çipleri','kontrolcü bölgesi'],
+    portLabel:'Bağlantı arabirimi ve fiziksel yapı',
+    detNoun:'SSD\'nin',detOk:'sistem tarafından doğru kapasite ve arabirim bilgileriyle algılandığı',
+    tests:['post','bios','win','ssd','fiziksel','detect','ports','stres','uzun','temp','restart']},
+  laptop:{label:'Laptop',n:'Laptop',lead:'Cihaz üzerindeki',sys:true,
+    ports:['USB portları','ses giriş ve çıkışları','HDMI çıkışı','şarj girişi','Wi-Fi ve Bluetooth modülü','klavye ve touchpad','hoparlör ve mikrofon'],
+    portLabel:'Portlar, kablosuz modül, klavye ve touchpad',
+    detNoun:'İşlemci, RAM, ekran kartı ve depolama birimlerinin',detOk:'sistem tarafından doğru şekilde algılandığı',
+    tests:['post','bios','cmos','win','restart','memtest','driver','ssd','gpu','battery','fiziksel','detect','ports','oyun','stres','uzun','temp']},
+  monitor:{label:'Monitör',n:'Monitör',lead:'Monitör üzerindeki',sys:false,
+    ports:['HDMI ve DisplayPort giriş portları','güç girişi','OSD menü tuşları','arka ışık yapısı'],
+    portLabel:'Giriş portları, güç ve OSD menüsü',
+    detNoun:'',detOk:'',
+    tests:['post','panel','fiziksel','ports','uzun','restart']},
+  genel:{label:'Diğer ürün',n:'Ürün',lead:'Ürün üzerindeki',sys:true,
+    ports:[],portLabel:'',
+    detNoun:'Ürünün',detOk:'sistem tarafından doğru şekilde algılandığı',
+    tests:['post','bios','win','restart','driver','fiziksel','detect','oyun','stres','uzun','temp']}
+};
+var TM={
+  post:'Görüntü, açılış ve POST kontrolü',bios:'BIOS ayarları ve önyükleme',cmos:'BIOS sıfırlama ve sürüm kontrolü',
+  win:'Windows kurulumu ve açılış takibi',restart:'Tekrarlı açma, kapatma ve yeniden başlatma',detect:'Bileşen algılama kontrolü',
+  ports:'Bağlantı noktaları ve slotlar',memtest:'RAM / bellek hata taraması',fiziksel:'Fiziksel ve görsel inceleme',
+  driver:'Sürücü ve güncelleme kontrolü',ssd:'SSD sağlık (SMART) ve hız testi',psu:'Voltaj ve yük ölçümü',
+  gpu:'Ekran çıkışı ve görüntü kalitesi',panel:'Panel testi (ölü piksel, ışık sızıntısı)',battery:'Batarya ve şarj testi',
+  temp:'Sıcaklık ve fan takibi',oyun:'Oyun testi',stres:'Yük / stres testi',uzun:'Uzun süreli kullanım testi'
+};
+var DURID=['oyun','stres'];
+var TK={
+  post:/\bpost\b|açılış/,win:/windows|win\s?kur|işletim sistemi kur|format|kurulum/,
+  oyun:/oyun|game/,stres:/stres|stress|furmark|prime95|aida|cinebench|yük test/,
+  uzun:/uzun s[üu]re|günlük kullanım|burn.?in/,cmos:/cmos|bios sıfırla|bios güncelle|bios yükle|flash/,
+  bios:/bios|önyükleme|boot/,restart:/yeniden başlat|restart|açma.?kapa|açıp kapa/,
+  detect:/algıla|işlemci kontrol|tanıma/,memtest:/memtest|ram test|bellek test|bellek tara|ram tara/,
+  fiziksel:/fiziksel|görsel|yanık|oksit|şiş|kırık|sıvı/,driver:/sürücü|driver|güncelleme/,
+  temp:/sıcaklık|\bfan\b|\bısı\b|temp/,ports:/usb|\bport|slot|ethernet|ses giriş|bağlantı/,
+  ssd:/ssd|smart|crystal|disk/,psu:/voltaj|yük ölçüm|multimetre|psu test|güç kaynağı test/,
+  gpu:/artefakt|çıkış|hdmi|displayport|görüntü kalite/,panel:/piksel|panel|backlight|ışık sız/,battery:/batarya|şarj|\bpil\b/
+};
+var CP=[
+ {id:'bios',p:['anakart','laptop','ram','ssd','genel'],label:'BIOS ekranına düşüyor, Windows\'a geçmiyor',
+  parts:['sistemin sürekli BIOS ekranına yönlendirilmesi','işletim sistemine geçiş yapılamaması'],
+  kw:/bios\S*\s*(düş|gir|aç|yönlen|gel|kal)|sürekli bios|windows\S*\s+geçm|işletim sistem\S*\s+geçm|sisteme giremiyor|boot loop|önyükleme (hata|sorun)/,
+  obs:['BIOS ekranına yönlendirilme','işletim sistemine geçişte takılma','beklenmedik güç kesintisi'],sug:['bios','win','restart','detect','cmos'],inter:true},
+ {id:'biossave',p:['anakart','laptop','ram','ssd','genel'],label:'BIOS ayarları kaydedilmiyor',
+  parts:['BIOS üzerinden gerçekleştirilen ayarların kalıcı olarak kaydedilmemesi'],
+  kw:/ayar\S*\s+(kaydedilm|kalıcı|kaydol|tutm|sıfırlan)|saat\S*\s+(sıfırlan|şaşıyor|gidiyor)|cmos pil/,
+  obs:['ayar kaybı','tarih ve saat sıfırlanması'],sug:['bios','cmos','restart'],inter:true},
+ {id:'nodisk',p:['anakart','laptop','ssd','genel'],label:'Disk / SSD algılanmıyor',
+  text:'depolama biriminin sistem tarafından algılanmaması',
+  kw:/(ssd|disk|hdd|m\.?2|depolama|nvme)\S*\s*(algılan|görünm|tanım|gelm|bulun)/,
+  obs:['depolama biriminin kaybolması','disk erişim hatası','veri okuma hatası'],sug:['detect','bios','ssd','ports'],inter:true},
+ {id:'mem',p:['anakart','laptop','ram','genel'],label:'RAM / bellek hatası',
+  text:'bellek kaynaklı hata alınması ve sistemin POST aşamasında takılması',
+  kw:/\bram\b|bellek|memory|\bbeep\b|bip sesi/,
+  obs:['POST aşamasında takılma','bellek hatası','sesli uyarı'],sug:['memtest','post','detect','ports'],inter:true},
+ {id:'bsod',label:'Mavi ekran',
+  text:'sistemde sık aralıklarla mavi ekran hatası alınması',
+  kw:/mavi ekran|bsod|blue screen/,
+  obs:['mavi ekran hatası','beklenmedik yeniden başlatma'],sug:['memtest','driver','stres','ssd'],inter:true},
+ {id:'artifact',p:['ekrankarti','laptop','monitor','genel'],label:'Görüntü bozulması / artefakt',
+  text:'ekranda çizgilenme, renk bozulması veya artefakt oluşması',
+  kw:/çizgi|artefakt|artifact|renk bozul|titre|benek|parazit|görüntü bozul/,
+  obs:['çizgilenme','renk bozulması','görüntü titremesi','artefakt oluşumu'],sug:['gpu','oyun','stres','temp'],inter:true},
+ {id:'deadpixel',p:['monitor'],label:'Ölü piksel / ışık sızıntısı',
+  text:'panelde ölü piksel, ışık sızıntısı veya renk homojenliği sorunu bulunması',
+  kw:/piksel|ışık sız|backlight|homojen|leke/,
+  obs:['ölü piksel','ışık sızıntısı','renk homojenliği sorunu'],sug:['panel','fiziksel'],inter:false},
+ {id:'charge',p:['laptop'],label:'Şarj olmuyor / batarya',
+  text:'cihazın şarj olmaması veya bataryanın çabuk bitmesi',
+  kw:/şarj|batarya|pil\s+bit/,
+  obs:['şarj kesintisi','batarya boşalması','adaptör algılanmaması'],sug:['battery','fiziksel'],inter:true},
+ {id:'usb',label:'USB / port çalışmıyor',
+  text:'bağlantı noktalarının çalışmaması veya aralıklı olarak algılanmaması',
+  kw:/usb|\bport|hdmi\s+(çalış|gelm)|ses\s+(gelm|çıkm|yok)|ethernet|\blan\b|wi-?fi|bluetooth|mikrofon|hoparlör/,
+  obs:['bağlantı kopması','aygıt algılanmaması','ses kesilmesi'],sug:['ports','driver'],inter:true},
+ {id:'nodisplay',label:'Görüntü yok',
+  text:'sistemde görüntü alınamaması',
+  kw:/görüntü\s+(yok|gelm|alınam|vermiy|verm)|ekran\s+gelm|sinyal yok|no signal|görüntü gitti/,
+  obs:['görüntü kaybı','siyah ekran','sinyal kesintisi'],sug:['post','detect','gpu','ports','fiziksel'],inter:false},
+ {id:'freeze',label:'Donma / siyah ekran / kilitlenme',
+  parts:['sistemin kullanım sırasında tamamen kilitlenmesi','siyah ekrana düşmesi','yeniden başlatma gerektirmesi'],
+  kw:/don(uyor|ma|du|up)|kilitl|siyah ekran|asılı|yanıt vermiy/,
+  obs:['görüntü kaybı','siyah ekran','sistemin tamamen donması','sesin kesilmesi','sistemin yanıt vermez hale gelmesi','beklenmedik kapanma','yeniden başlatma'],
+  sug:['oyun','stres','temp','memtest','detect'],inter:true},
+ {id:'shutdown',label:'Kendiliğinden kapanıyor / yeniden başlıyor',
+  parts:['sistemin kullanım sırasında kendiliğinden kapanması','yeniden başlaması'],
+  kw:/kapan(ıyor|ıyo|ma|ır)|yeniden başl|restart|reset atıyor|kendi kendine (kapan|aç)/,
+  obs:['beklenmedik kapanma','güç kesintisi','yeniden başlatma'],sug:['stres','temp','uzun','restart'],inter:true},
+ {id:'overheat',label:'Aşırı ısınma',
+  text:'ürünün aşırı ısınması',
+  kw:/[ıi]s[ıi]n|sıcak|yanıyor|kızıyor|fan.*(yüksek|hızlı|çok)/,
+  obs:['aşırı ısınma','ısıya bağlı kapanma','performans düşüşü'],sug:['temp','stres','oyun','fiziksel'],inter:true},
+ {id:'perf',label:'Performans düşüklüğü / FPS düşüşü',
+  text:'oyun ve yoğun kullanım sırasında performans düşüklüğü yaşanması',
+  kw:/performans|fps|yavaş|kasıyor|kasma|takılma yap/,
+  obs:['performans düşüşü','FPS düşmesi','takılma'],sug:['oyun','stres','temp','driver'],inter:true},
+ {id:'noise',label:'Anormal ses / fan gürültüsü',
+  text:'üründen anormal ses veya fan gürültüsü gelmesi',
+  kw:/gürültü|vızıl|uğultu|tıkırd|ses yapıyor|ses geliyor|bobin|coil/,
+  obs:['anormal ses','gürültü','titreşim'],sug:['temp','fiziksel','stres'],inter:true},
+ {id:'nopower',label:'Açılmıyor / güç almıyor',
+  parts:['sistemin açılmaması','güç almaması'],
+  kw:/açılm(ıyor|ıyo|az|ama)|güç alm|güç yok|ölü\s+(cihaz|kart|anakart)|ölmüş|tepki vermiy|power/,
+  obs:['güç kesintisi','açılış problemi','beklenmedik kapanma'],sug:['post','restart','fiziksel','temp'],inter:false},
+ {id:'general',label:'Genel kontrol talebi',
+  text:'ürünün genel çalışma durumunun kontrol edilmesi talebi',
+  kw:/genel kontrol|kontrol edil|bakım|test edil/,
+  obs:['donma','görüntü kaybı','beklenmedik kapanma','yeniden başlatma'],sug:['post','restart','fiziksel'],inter:false}
+];
+var RESULTS=[
+  {id:'none',label:'Arıza tespit edilmedi'},
+  {id:'found',label:'Arıza tespit edildi',dl:'Tespit edilen arıza',ph:'örn: VRM bölgesinde kısa devre'},
+  {id:'fixed',label:'Arıza tespit edildi ve giderildi',dl:'Tespit edilen ve giderilen arıza',ph:'örn: bozuk kondansatör'},
+  {id:'misuse',label:'Kullanıcı kaynaklı / garanti dışı',dl:'Tespit edilen durum',ph:'örn: sıvı teması izleri ve oksitlenme'}
+];
+var LEVELS=[{id:1,label:'Normal'},{id:2,label:'Uzun'},{id:3,label:'Çok uzun · detaylı'}];
+
+/* ---------- Test cümleleri ---------- */
+function fn(x){return typeof x==='function'?x:function(){return x}}
+var TX={
+ bios:{short:'BIOS ve önyükleme ayarları kontrolü',
+  mid:'BIOS ayarları ve önyükleme seçenekleri kontrol edilmiştir.',
+  long:'Şikâyete yönelik olarak BIOS ayarları ve önyükleme seçenekleri kontrol edilmiş, sistemin açılış ve yeniden başlatma davranışları farklı senaryolar üzerinden değerlendirilmiştir.'},
+ cmos:{short:'BIOS sıfırlama ve sürüm kontrolü',
+  mid:'BIOS varsayılan ayarlara döndürülerek (CMOS sıfırlama) sistem yeniden test edilmiştir.',
+  long:'BIOS varsayılan ayarlara döndürülerek (CMOS sıfırlama) sistem yeniden test edilmiş, BIOS sürümü kontrol edilerek ayarların kalıcılığı takip edilmiştir.'},
+ win:{short:'Windows kurulumu ve kurulum sonrası açılış takibi',
+  mid:'Windows işletim sistemi kurulumu gerçekleştirilmiş, kurulum sonrası açılış ve yeniden başlatma işlemleri takip edilmiştir.',
+  long:function(c){return 'Windows işletim sisteminin kurulumu gerçekleştirilerek kurulum sonrası açılış ve yeniden başlatma işlemleri takip edilmiştir. Farklı başlangıç senaryoları uygulanarak sistemin işletim sistemine geçişte takılması, BIOS ekranına yönlendirilmesi veya beklenmedik şekilde güç kesintisi yaşanması gibi durumlar gözlemlenmiştir.'+(c.ok?' Gerçekleştirilen kontroller sırasında herhangi bir güç kesilmesi veya açılış problemiyle karşılaşılmamıştır.':'')}},
+ restart:{short:'tekrarlı açma, kapatma ve yeniden başlatma testi',
+  mid:'Sistem açılış, kapanış ve yeniden başlatma işlemlerinden geçirilerek çalışma davranışı incelenmiştir.',
+  long:'Farklı başlangıç, kapatma ve yeniden başlatma işlemleri tekrarlanarak müşteri tarafından belirtilen sorunun ortaya çıkıp çıkmadığı gözlemlenmiştir.'},
+ memtest:{short:'RAM hata taraması',
+  mid:'Bellek modüllerine yönelik hata taraması gerçekleştirilmiştir.',
+  long:function(c){return 'Bellek yuvaları ve belleklerin çalışma kararlılığı kontrol edilmiş, bellek modüllerine yönelik hata taraması gerçekleştirilmiştir.'+(c.ok?' Tarama sonucunda bellek hatasına rastlanmamıştır.':'')}},
+ driver:{short:'sürücü ve güncelleme kontrolü',
+  mid:'Aygıt sürücüleri ve güncelleme durumu kontrol edilmiştir.',
+  long:'Aygıt sürücüleri ve işletim sistemi güncellemeleri kontrol edilmiş, güncel sürümlerle sistemin çalışma davranışı değerlendirilmiştir.'},
+ fiziksel:{short:'fiziksel ve görsel inceleme',
+  mid:'Ürün üzerinde fiziksel ve görsel inceleme yapılmıştır.',
+  long:function(c){return 'Ürün üzerinde yanık, şişme, oksitlenme, sıvı teması, kırık veya eğrilmiş pin gibi fiziksel hasar belirtileri yönünden detaylı görsel inceleme yapılmıştır.'+(c.ok?' Herhangi bir fiziksel hasara rastlanmamıştır.':'')}},
+ ssd:{short:'SSD sağlık (SMART) ve hız testi',
+  mid:'SSD\'nin SMART sağlık verileri ve okuma/yazma hızları kontrol edilmiştir.',
+  long:function(c){return 'SSD\'nin SMART sağlık verileri ve okuma/yazma hızları kontrol edilmiş, disk üzerinde hata taraması yapılarak bozuk sektör veya hız düşüşü yönünden değerlendirilmiştir.'+(c.ok?' Herhangi bir sağlık veya performans sorununa rastlanmamıştır.':'')}},
+ psu:{short:'voltaj ve yük ölçümü',
+  mid:'Güç kaynağının +12V, +5V ve +3.3V hat voltajları ölçülmüştür.',
+  long:function(c){return 'Güç kaynağının +12V, +5V ve +3.3V hat voltajları farklı yük seviyelerinde ölçülmüş, değerlerin tolerans sınırları içinde kalıp kalmadığı kontrol edilmiştir.'+(c.ok?' Ölçülen değerler tolerans sınırları içinde seyretmiştir.':'')}},
+ gpu:{short:'ekran çıkışı ve görüntü kalitesi kontrolü',
+  mid:'Ekran çıkışları üzerinden görüntü aktarımı ve görüntü kalitesi kontrol edilmiştir.',
+  long:function(c){return 'Tüm ekran çıkışları üzerinden görüntü aktarımı test edilmiş, çizgilenme, renk bozulması ve artefakt oluşumu yönünden görüntü kalitesi incelenmiştir.'+(c.ok?' Görüntüde herhangi bir bozulma gözlemlenmemiştir.':'')}},
+ panel:{short:'panel testi',
+  mid:'Panel, ölü piksel, ışık sızıntısı ve renk homojenliği yönünden test edilmiştir.',
+  long:function(c){return 'Panel, farklı renk ve parlaklık seviyelerinde tam ekran test görüntüleriyle ölü piksel, ışık sızıntısı ve renk homojenliği yönünden test edilmiştir.'+(c.ok?' Panel üzerinde herhangi bir kusura rastlanmamıştır.':'')}},
+ battery:{short:'batarya ve şarj testi',
+  mid:'Batarya sağlığı ve şarj işlemi kontrol edilmiştir.',
+  long:function(c){return 'Batarya sağlığı, şarj olma ve şarjdan kullanma davranışı kontrol edilmiş, adaptör çıkış değerleri incelenmiştir.'+(c.ok?' Şarj ve batarya davranışında herhangi bir olumsuzluk görülmemiştir.':'')}},
+ temp:{short:'sıcaklık ve fan takibi',
+  mid:'Çalışma sırasında sıcaklık değerleri ve fan durumu takip edilmiştir.',
+  long:function(c){return 'Sıcaklık değerleri ve fan devirleri yük altında takip edilmiş, ısınmaya bağlı kapanma veya performans düşüşü yaşanıp yaşanmadığı gözlemlenmiştir.'+(c.ok?' Sıcaklık değerleri normal çalışma aralığında seyretmiştir.':'')}},
+ oyun:{short:function(c){return c.d?c.da+' oyun testi':'oyun testi'},
+  mid:function(c){return 'Sistem stabilitesini değerlendirmek amacıyla '+(c.d?c.d+' ':'')+'oyun testi gerçekleştirilmiştir.'},
+  long:function(c){return 'Sistem stabilitesini değerlendirmek amacıyla '+(c.d?c.d+' boyunca ':'')+'oyun testi gerçekleştirilmiş, test süresince sistemin çalışma durumu ve performansı takip edilmiştir.'}},
+ stres:{short:function(c){return c.d?c.da+' yük (stres) testi':'yük (stres) testi'},
+  mid:function(c){return 'Sistem '+(c.d?c.d+' süreyle ':'')+'yük (stres) testine tabi tutulmuştur.'},
+  long:function(c){return 'Sistem '+(c.d?c.d+' süreyle ':'')+'yük (stres) testine tabi tutulmuş, sıcaklık değerleri ve çalışma kararlılığı takip edilmiştir.'}},
+ uzun:{short:'uzun süreli kullanım testi',
+  mid:'Ürün uzun süreli olarak yük altında ve günlük kullanım senaryolarında test edilmiştir.',
+  long:'Bunun yanı sıra ürün uzun süreli olarak yük altında ve günlük kullanım senaryolarında test edilmiş, farklı başlangıç, kapatma ve yeniden başlatma işlemleriyle çalışma davranışı gözlemlenmiştir.'}
+};
+var G_CHECK=['bios','cmos','win','restart','memtest','driver','fiziksel','ssd','psu','gpu','panel','battery'];
+var G_PORT=['ports','detect'];
+var G_STAB=['oyun','stres','uzun','temp'];
+var INTER='Şikâyetin aralıklı olarak meydana gelme ihtimali göz önünde bulundurularak ürün yalnızca kısa süreli açılış testine tabi tutulmamış, uzun süreli ve farklı kullanım senaryolarını kapsayacak şekilde detaylı olarak incelenmiştir.';
+
+/* ---------- Durum ---------- */
+var DUR_RE=/(\d+(?:[.,]\d+)?)\s*(saat|dakika|dak|sa|st|dk)\b/;
+function defDur(){return {oyun:{n:'1',unit:'saat'},stres:{n:'30',unit:'dakika'}}}
+var st={product:null,level:2,cSel:{},cText:'',wText:'',tests:{},dur:defDur(),result:null,detail:'',gap:true,seed:1};
+var prevAct={},dirty=false;
+var STORE='srw-v1';
+
+function pk(){return st.product||'genel'}
+function avail(c){return !c.p||c.p.indexOf(pk())>=0}
+function frags(t){return t.split(/[\n,;]+|\s+ve\s+|\s+ayrıca\s+/i).map(function(s){return s.replace(/[.\s]+$/,'').trim()}).filter(function(s){return s.length>1})}
+
+function parseComplaint(text){
+  var ids=[],extra=[];
+  frags(text).forEach(function(f){
+    var n=norm(f),m=null;
+    for(var i=0;i<CP.length;i++){if(avail(CP[i])&&CP[i].kw.test(n)){m=CP[i];break}}
+    if(m){if(ids.indexOf(m.id)<0)ids.push(m.id)}else extra.push(f);
+  });
+  return {ids:ids,extra:extra};
+}
+function activeIds(){
+  var ids={};Object.keys(st.cSel).forEach(function(k){if(st.cSel[k])ids[k]=1});
+  parseComplaint(st.cText).ids.forEach(function(k){ids[k]=1});
+  return ids;
+}
+function complaintInfo(){
+  var t=parseComplaint(st.cText),ids=activeIds();
+  var list=CP.filter(function(c){return ids[c.id]&&avail(c)});
+  var obs=[];list.forEach(function(c){obs=obs.concat(c.obs)});
+  obs=uniq(obs);
+  if(!obs.length)obs=['donma','görüntü kaybı','beklenmedik kapanma','güç kesintisi','yeniden başlatma'];
+  var inter=!list.length||list.some(function(c){return c.inter});
+  var phrases=[];list.forEach(function(c){phrases=phrases.concat(c.parts||[c.text])});
+  return {list:list,phrases:phrases,extra:t.extra,obs:obs.slice(0,7),inter:inter};
+}
+function effective(){
+  var pc=P[pk()],eff={},extras=[],hits={};
+  pc.tests.forEach(function(id){if(st.tests[id])eff[id]=Object.assign({},st.dur[id]||{})});
+  frags(st.wText).forEach(function(f){
+    var n=norm(f),hit=false;
+    pc.tests.forEach(function(id){
+      var k=TK[id];
+      if(k&&k.test(n)){
+        hit=true;
+        if(!eff[id])eff[id]=Object.assign({},st.dur[id]||{});
+        hits[id]=true;
+        if(DURID.indexOf(id)>=0){
+          var m=n.match(DUR_RE);
+          if(m){eff[id]={n:m[1].replace('.',','),unit:/^(saat|sa|st)/.test(m[2])?'saat':'dakika'};}
+        }
+      }
+    });
+    if(!hit)extras.push(f);
+  });
+  return {eff:eff,extras:extras,hits:hits};
+}
+function durTxt(e){return e&&e.n&&parseFloat(String(e.n).replace(',','.'))>0?e.n+' '+e.unit:''}
+function durAdj(e){return durTxt(e)?e.n+' '+(e.unit==='saat'?'saatlik':'dakikalık'):''}
+function extraSentence(f){
+  var s=f.replace(/\s+(yaptım|yaptık|yapıldı|yapılmıştır|edildi|ettim|ettik|gerçekleştirildi|uyguladım|uyguladık|uygulandı|baktım|denedim)\s*$/i,'').trim();
+  if(!s)s=f;
+  var noun=/(kontrol(ü|ler|leri)?|test(i|ler|leri)?|inceleme(si)?|ölçüm(ü|ler)?|temizlik(i)?|bakım(ı)?|güncelleme(si)?|değişim(i)?|onarım(ı)?|tarama(sı)?|işlem(i|ler|leri)?)$/i;
+  return 'Ayrıca '+lcf(s)+(noun.test(s)?'':' işlemi')+' gerçekleştirilmiştir.';
+}
+
+/* ---------- Üretim ---------- */
+function generate(){
+  var r=rng(st.seed*9973+7),pick=function(a){return a[Math.floor(r()*a.length)]};
+  var pc=P[pk()],ok=st.result==='none',lv=st.level;
+  var E=effective(),eff=E.eff,sel=function(id){return !!eff[id]};
+  var ci=complaintInfo();
+  var ctx=function(id){return {ok:ok,level:lv,pc:pc,d:durTxt(eff[id]),da:durAdj(eff[id])}};
+  var many=ci.phrases.length>1,C=join(ci.phrases);
+  var cIntro=ci.phrases.length?'Müşteri tarafından iletilen '+C+(many?' şikâyetlerine':' şikâyetine')+' istinaden':'Müşteri tarafından bildirilen şikâyete istinaden';
+  var cNom=ci.phrases.length?'müşteri tarafından belirtilen '+C+(many?' şikâyetleri':' şikâyeti'):'müşteri tarafından bildirilen şikâyet';
+
+  /* Giriş */
+  var A=[];
+  if(sel('post')){
+    if(pc.sys){
+      A.push(ok?(lv===1?'Windows ortamında sorunsuz şekilde görüntü alınmış, sistemin açılış ve POST aşamaları kontrol edilmiştir.':'Windows ortamında sorunsuz şekilde görüntü alınmış, sistemin açılış ve POST aşamaları detaylı olarak kontrol edilmiştir.')
+        :'Ürün Windows ortamında test edilmiş, sistemin açılış ve POST aşamaları kontrol edilmiştir.');
+    }else{
+      A.push(ok?(lv===1?'Ürün Windows ortamında bağlanarak sorunsuz şekilde görüntü alınmış, açılış ve görüntü aktarım davranışı kontrol edilmiştir.':'Ürün Windows ortamında bağlanarak sorunsuz şekilde görüntü alınmış, açılış ve görüntü aktarım davranışı detaylı olarak kontrol edilmiştir.')
+        :'Ürün Windows ortamında bağlanarak test edilmiş, açılış ve görüntü aktarım davranışı kontrol edilmiştir.');
+    }
+  }
+  if(lv===1)A.push(cIntro+' gerekli kontroller gerçekleştirilmiştir.');
+  else if(lv===2)A.push(pick([cIntro+' gerekli donanım ve stabilite kontrolleri gerçekleştirilmiştir.',cIntro+' gerekli kontroller gerçekleştirilmiş, ürünün çalışma davranışı farklı kullanım senaryolarında incelenmiştir.']));
+  else{A.push(cIntro+' gerekli kontroller gerçekleştirilmiştir.');if(ci.inter)A.push(INTER)}
+  if(ci.extra.length){
+    var q=ci.extra.map(function(f){return '“'+f+'”'});
+    A.push('Ayrıca müşteri beyanında yer alan '+join(q)+(q.length>1?' durumları':' durumu')+' da kontrol kapsamına alınmıştır.');
+  }
+
+  /* Gözlem cümlesi */
+  var stabSel=G_STAB.filter(sel);
+  var obsJoined=join(ci.obs,'veya');
+  var obsSentence=ok?pick(['Test süresince '+obsJoined+' gibi herhangi bir problemle karşılaşılmamıştır.','Testler sırasında sistemde '+obsJoined+' gibi herhangi bir olumsuzluk yaşanmamıştır.']):'Test sonuçları kayıt altına alınmıştır.';
+
+  /* Ports ve algılama */
+  function portsText(c){
+    if(!pc.ports.length)return '';
+    var base=pc.lead+' '+join(pc.ports);
+    var s=base+' kontrol edilmiş'+(ok?' olup herhangi bir sorun görülmemiştir.':', çalışma durumları kayıt altına alınmıştır.');
+    if(lv===3)s+=' Bağlantı noktalarının çalışma durumları ayrıca incelenmiş, kontak ve bağlantı kalitesi yönünden değerlendirilmiştir.';
+    return s;
+  }
+  function detectText(){
+    if(!pc.detNoun)return '';
+    return ok?pc.detNoun+' '+pc.detOk+' doğrulanmıştır.':pc.detNoun+' sistem tarafından algılanma durumu incelenmiştir.';
+  }
+  function sent(id){
+    if(id==='ports')return portsText(ctx(id));
+    if(id==='detect')return detectText();
+    var t=TX[id];return fn(lv===3?t.long:t.mid)(ctx(id));
+  }
+  var extraS=E.extras.map(extraSentence);
+
+  /* Sonuç */
+  var D=(st.detail||'').trim(),R;
+  if(!st.result){R=[]}
+  else if(st.result==='none'){
+    if(lv===1)R=['Yapılan kontroller sonucunda '+cNom+' servis koşullarında tekrar edilememiş, ürün üzerinde herhangi bir arıza tespit edilmemiştir.'];
+    else if(lv===2)R=['Yapılan donanım ve stabilite testleri sonucunda '+cNom+' servis koşullarında tekrar edilememiştir. Ürün üzerinde herhangi bir donanımsal arıza tespit edilmemiş olup ürün, gerçekleştirilen testler boyunca stabil ve sorunsuz şekilde çalışmıştır.'];
+    else R=['Yapılan kapsamlı donanım, bağlantı ve stabilite testleri sonucunda '+cNom+' servis koşullarında tekrar edilememiştir. '+pc.n+' üzerinde herhangi bir donanımsal arıza tespit edilmemiş olup ürün, gerçekleştirilen testler boyunca stabil ve sorunsuz şekilde çalışmıştır.','Ürün mevcut haliyle kullanıma uygun durumdadır.'];
+  }else if(st.result==='found'){
+    R=['Yapılan kontroller sonucunda '+cNom+' doğrulanmış olup '+(D||'ürün üzerinde donanımsal bir arıza')+' tespit edilmiştir.'+(lv>=2?' Ürünün onarım veya değişim işlemine alınması gerekmektedir.':'')+(lv===3?' Tespit edilen durum, gerçekleştirilen testler sonucunda teyit edilmiştir.':'')];
+  }else if(st.result==='fixed'){
+    R=['Yapılan kontroller sonucunda '+cNom+' doğrulanmış olup '+(D||'ürün üzerinde donanımsal bir arıza')+' tespit edilmiştir. Tespit edilen arıza giderilmiş, işlem sonrasında ürün tekrar test edilerek sorunsuz çalıştığı doğrulanmıştır.'+(lv===3?' Onarım sonrası yapılan testlerde herhangi bir olumsuzlukla karşılaşılmamıştır.':'')];
+  }else{
+    R=['Yapılan inceleme sonucunda '+(D||'ürün üzerinde harici etkene bağlı fiziksel hasar')+' tespit edilmiştir. Söz konusu durum kullanıcı kaynaklı olup garanti kapsamı dışında değerlendirilmiştir.'];
+  }
+
+  var paras=[];
+  if(lv===1){
+    var all=G_CHECK.concat(G_PORT,G_STAB).filter(sel),items=all.map(function(id){
+      if(id==='ports')return 'bağlantı noktaları kontrolü';
+      if(id==='detect')return 'bileşen algılama kontrolü';
+      return fn(TX[id].short)(ctx(id));
+    });
+    var p1=A.slice();
+    if(items.length)p1.push('Bu kapsamda '+join(items)+' gerçekleştirilmiştir.');
+    extraS.forEach(function(s){p1.push(s)});
+    if(ok&&stabSel.length)p1.push(obsSentence);
+    paras=[p1.join(' '),R.join(' ')];
+  }else{
+    var B=G_CHECK.filter(sel).map(sent).concat(extraS);
+    var Cc=G_PORT.filter(sel).map(sent).filter(Boolean);
+    var Dd=stabSel.map(sent);
+    if(stabSel.length)Dd.push(obsSentence);
+    if(lv===2){paras=[A.join(' '),B.concat(Cc).join(' '),Dd.join(' '),R.join(' ')]}
+    else{paras=[A.join(' '),B.join(' '),Cc.join(' '),Dd.join(' '),R.join(' ')]}
+  }
+  paras=paras.filter(function(p){return p&&p.trim()});
+  return paras.join(st.gap?'\n\n':'\n');
+}
+
+/* ---------- Arayüz ---------- */
+var out=$('#out');
+function buildProducts(){
+  $('#products').innerHTML=Object.keys(P).map(function(k){
+    return '<button type="button" class="chip" role="radio" data-p="'+k+'" aria-checked="false">'+esc(P[k].label)+'</button>';
+  }).join('');
+}
+function buildChips(){
+  $('#cchips').innerHTML=CP.filter(avail).map(function(c){
+    return '<button type="button" class="chip" data-c="'+c.id+'" aria-pressed="false">'+esc(c.label)+'</button>';
+  }).join('');
+}
+function buildTests(){
+  if(!st.product){$('#tests').innerHTML='<p class="hint" style="margin:0">İşlem listesi için önce ürünü seçin. Dilerseniz yukarıdaki kutuya doğrudan yazabilirsiniz.</p>';return}
+  var pc=P[pk()];
+  $('#tests').innerHTML=pc.tests.map(function(id){
+    var label=id==='ports'&&pc.portLabel?pc.portLabel:TM[id];
+    var dur=DURID.indexOf(id)>=0?
+      '<div class="dur" id="dw-'+id+'" hidden><input type="number" inputmode="decimal" min="0" step="any" id="dn-'+id+'" aria-label="'+esc(TM[id])+' süresi"><select id="du-'+id+'" aria-label="Süre birimi"><option value="saat">saat</option><option value="dakika">dakika</option></select></div>':'';
+    return '<label class="test" data-t="'+id+'"><input type="checkbox" id="t-'+id+'"><span class="t-name">'+esc(label)+'</span>'+dur+'</label>';
+  }).join('');
+}
+function buildMisc(){
+  $('#results').innerHTML=RESULTS.map(function(x){return '<button type="button" class="chip" role="radio" data-r="'+x.id+'" aria-checked="false">'+esc(x.label)+'</button>'}).join('');
+  $('#levels').innerHTML=LEVELS.map(function(x){return '<button type="button" role="radio" data-l="'+x.id+'" aria-checked="false">'+esc(x.label)+'</button>'}).join('');
+}
+function setVal(el,v){if(el&&el.value!==String(v))el.value=v}
+function paint(E){
+  $$('#products .chip').forEach(function(b){b.setAttribute('aria-checked',b.dataset.p===st.product)});
+  $$('#cchips .chip').forEach(function(b){b.setAttribute('aria-pressed',!!st.cSel[b.dataset.c])});
+  $$('#results .chip').forEach(function(b){b.setAttribute('aria-checked',b.dataset.r===st.result)});
+  $$('#levels button').forEach(function(b){b.setAttribute('aria-checked',+b.dataset.l===st.level)});
+  P[pk()].tests.forEach(function(id){
+    var row=$('.test[data-t="'+id+'"]'),cb=$('#t-'+id);
+    if(!row)return;
+    cb.checked=!!st.tests[id];
+    row.classList.toggle('on',!!E.eff[id]);
+    var dw=$('#dw-'+id);
+    if(dw){
+      dw.hidden=!E.eff[id];
+      var d=st.dur[id]||{};
+      setVal($('#dn-'+id),d.n||'');setVal($('#du-'+id),d.unit||'saat');
+    }
+  });
+  var rs=RESULTS.filter(function(x){return x.id===st.result})[0];
+  $('#detailWrap').hidden=!st.result||st.result==='none';
+  if(rs&&rs.dl){$('#detailLabel').textContent=rs.dl;$('#detail').placeholder=rs.ph}
+  setVal($('#detail'),st.detail);
+  $('#gap').checked=st.gap;
+  /* etiketler */
+  var ci=complaintInfo(),tags=[];
+  var fromText=parseComplaint(st.cText);
+  fromText.ids.forEach(function(id){var c=CP.filter(function(x){return x.id===id})[0];if(c)tags.push('<span class="tag">'+esc(c.label)+'</span>')});
+  fromText.extra.forEach(function(f){tags.push('<span class="tag dim" title="Hazır şikâyetlerle eşleşmedi, olduğu gibi eklenir">'+esc(f)+'</span>')});
+  $('#ctags').innerHTML=tags.join('');
+  var wt=[];
+  Object.keys(E.hits).forEach(function(id){var d=durTxt(E.eff[id]);wt.push('<span class="tag">'+esc(TM[id])+(d&&DURID.indexOf(id)>=0?' · '+esc(d):'')+'</span>')});
+  E.extras.forEach(function(f){wt.push('<span class="tag dim" title="Hazır işlemlerle eşleşmedi, olduğu gibi eklenir">'+esc(f)+'</span>')});
+  $('#wtags').innerHTML=wt.join('');
+}
+function counts(){
+  var v=out.value.trim(),w=v?v.split(/\s+/).length:0;
+  $('#count').textContent=w+' kelime · '+v.length+' karakter';
+}
+function isEmpty(){
+  return !Object.keys(st.cSel).some(function(k){return st.cSel[k]})&&!st.cText.trim()&&!st.wText.trim()&&!Object.keys(st.tests).some(function(k){return st.tests[k]})&&!st.result;
+}
+function render(force){
+  var txt=isEmpty()?'':generate();
+  if(dirty&&!force){$('#stale').hidden=false;return}
+  out.value=txt;dirty=false;$('#stale').hidden=true;counts();
+}
+function update(){
+  var E=effective();
+  paint(E);render(false);save();
+}
+function save(){try{localStorage.setItem(STORE,JSON.stringify({product:st.product,level:st.level,gap:st.gap}))}catch(e){}}
+function load(){try{var s=JSON.parse(localStorage.getItem(STORE)||'null');if(s){if(s.level>=1&&s.level<=3)st.level=s.level;st.gap=s.gap!==false}}catch(e){}}
+var toastT;
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show')},2200)}
+
+function resetInputs(){
+  st.cSel={};st.cText='';st.wText='';st.tests={};st.dur=defDur();st.result=null;st.detail='';st.seed=1;
+  $('#cText').value='';$('#wText').value='';
+}
+function defaults(){['post','ports','detect'].forEach(function(id){if(P[pk()].tests.indexOf(id)>=0)st.tests[id]=true})}
+function clearAll(){resetInputs();st.product=null;dirty=false;prevAct={};buildChips();buildTests();update()}
+function loadExample(){
+  resetInputs();st.product='anakart';st.level=3;st.result='none';
+  st.cSel={bios:true,biossave:true};
+  ['post','bios','win','detect','ports','restart','oyun','uzun'].forEach(function(id){st.tests[id]=true});
+  st.dur.oyun={n:'4',unit:'saat'};
+  dirty=false;prevAct=activeIds();buildChips();buildTests();update();
+}
+function copy(){
+  var v=out.value;
+  function fallback(){out.focus();out.select();var okc=false;try{okc=document.execCommand('copy')}catch(e){}toast(okc?'Metin kopyalandı':'Metin seçildi, Ctrl+C ile kopyalayın')}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(function(){toast('Metin kopyalandı')},fallback)}else fallback();
+}
+
+function wire(){
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    if(b.dataset.p){
+      st.product=st.product===b.dataset.p?null:b.dataset.p;
+      Object.keys(st.cSel).forEach(function(k){var c=CP.filter(function(x){return x.id===k})[0];if(!c||!avail(c))delete st.cSel[k]});
+      Object.keys(st.tests).forEach(function(k){if(P[pk()].tests.indexOf(k)<0)delete st.tests[k]});
+      prevAct=activeIds();buildChips();buildTests();update();
+    }else if(b.dataset.c){st.cSel[b.dataset.c]=!st.cSel[b.dataset.c];update()}
+    else if(b.dataset.r){st.result=st.result===b.dataset.r?null:b.dataset.r;update()}
+    else if(b.dataset.l){st.level=+b.dataset.l;dirty=false;update()}
+  });
+  $('#tests').addEventListener('change',function(e){
+    var t=e.target,id=(t.id||'').slice(2);
+    if(t.type==='checkbox'){st.tests[id]=t.checked}
+    else if(t.id.indexOf('dn-')===0){id=t.id.slice(3);st.dur[id]=Object.assign({},st.dur[id],{n:t.value})}
+    else if(t.id.indexOf('du-')===0){id=t.id.slice(3);st.dur[id]=Object.assign({},st.dur[id],{unit:t.value})}
+    update();
+  });
+  $('#tests').addEventListener('input',function(e){
+    var t=e.target;
+    if(t.id&&t.id.indexOf('dn-')===0){var id=t.id.slice(3);st.dur[id]=Object.assign({},st.dur[id],{n:t.value});render(false)}
+  });
+  $('#cText').addEventListener('input',function(e){st.cText=e.target.value;update()});
+  $('#wText').addEventListener('input',function(e){st.wText=e.target.value;update()});
+  $('#detail').addEventListener('input',function(e){st.detail=e.target.value;render(false)});
+  $('#gap').addEventListener('change',function(e){st.gap=e.target.checked;dirty=false;update()});
+  out.addEventListener('input',function(){dirty=true;counts()});
+  $('#btn-copy').addEventListener('click',copy);
+  $('#m-copy').addEventListener('click',copy);
+  $('#m-go').addEventListener('click',function(){$('#paper').scrollIntoView({behavior:'smooth',block:'start'})});
+  $('#btn-regen').addEventListener('click',function(){st.seed++;dirty=false;render(true)});
+  $('#btn-apply').addEventListener('click',function(){render(true)});
+  $('#btn-clear').addEventListener('click',clearAll);
+  $('#btn-example').addEventListener('click',loadExample);
+}
+load();buildProducts();buildMisc();wire();buildChips();buildTests();update();
+})();
+</script>
+
+</html>
