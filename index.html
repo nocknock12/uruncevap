@@ -44,7 +44,7 @@ h1{font:600 30px/1.1 var(--f-head);margin:0;text-wrap:balance}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
 .card h2{font:600 18px/1.2 var(--f-head);margin:0 0 4px}
 .hint{margin:0 0 12px;color:var(--ink-2);font-size:13.5px}
-label.lbl{display:block;font:500 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:14px 0 6px}
+.lbl{display:block;font:500 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:14px 0 6px}
 
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 14px;cursor:pointer;font-weight:500}
 .btn:hover{border-color:var(--accent)}
@@ -168,6 +168,21 @@ textarea:focus,input:focus,select:focus{border-color:var(--accent)}
           <input type="text" id="detail" autocomplete="off">
         </div>
       </section>
+
+      <section class="card">
+        <h2>Metin ayarları</h2>
+        <p class="hint">İsteğe bağlı. Seçmediğiniz hiçbir ek cümle rapora eklenmez.</p>
+        <span class="lbl" id="repLbl" style="margin-top:0">Sonuç yazısında müşteri şikâyeti</span>
+        <div class="seg" id="repSeg" role="radiogroup" aria-labelledby="repLbl">
+          <button type="button" role="radio" data-rep="1" aria-checked="true">Yazsın</button>
+          <button type="button" role="radio" data-rep="0" aria-checked="false">Yazmasın</button>
+        </div>
+        <label class="chk" style="margin-top:14px"><input type="checkbox" id="quoteAll"> Müşterinin yazdığım şikâyetini aynen alıntıla</label>
+        <span class="lbl">Cümle blokları (açık olanlar rapora girer)</span>
+        <div class="chips" id="blocks"></div>
+        <span class="lbl">Sona eklenecek notlar</span>
+        <div class="chips" id="notes"></div>
+      </section>
     </div>
 
     <aside class="paper" id="paper" aria-label="Rapor metni">
@@ -215,41 +230,41 @@ var P={
     ports:['2.0 ve 3.0 dahil USB portları','ses girişleri','PCI_E slotları','Ethernet portu','M.2 SSD yuvaları','SATA girişleri','RAM slotları'],
     portLabel:'Portlar ve slotlar (USB, ses, PCI_E, LAN, M.2, SATA, RAM)',
     detNoun:'İşlemci, RAM ve depolama birimlerinin',detOk:'sistem tarafından doğru şekilde algılandığı',
-    tests:['post','bios','cmos','win','restart','memtest','driver','fiziksel','detect','ports','oyun','stres','uzun','temp']},
+    tests:['post','bios','cmos','win','restart','memtest','driver','fiziksel','detect','ports','oyun','stres','uzun','temp','bios_upd','xmp','ramtek','psualt','onboard','kablo','fan','temizlik','log','ses','ag','usbtest','live','format','bench']},
   ekrankarti:{label:'Ekran kartı',n:'Ekran kartı',lead:'Ekran kartı üzerindeki',sys:true,
     ports:['HDMI ve DisplayPort çıkışları','PCI_E bağlantı yuvası','ek güç konnektörleri','fan yapısı'],
     portLabel:'Çıkışlar, PCI_E ve güç konnektörleri',
     detNoun:'Ekran kartının',detOk:'sistem tarafından doğru model ve bellek bilgileriyle algılandığı',
-    tests:['post','gpu','fiziksel','driver','detect','ports','oyun','stres','uzun','temp','restart']},
+    tests:['post','gpu','fiziksel','driver','detect','ports','oyun','stres','uzun','temp','restart','temizlik','macun','fan','kablo','psualt','log','bench','format']},
   psu:{label:'Güç kaynağı',n:'Güç kaynağı',lead:'Güç kaynağı üzerindeki',sys:true,
     ports:['24 pin ana güç konnektörü','CPU güç konnektörleri','PCI_E güç konnektörleri','SATA ve Molex çıkışları','fan yapısı'],
     portLabel:'Güç konnektörleri ve çıkışlar',
     detNoun:'',detOk:'',
-    tests:['post','psu','fiziksel','ports','stres','uzun','temp','restart']},
+    tests:['post','psu','fiziksel','ports','stres','uzun','temp','restart','kablo','fan','temizlik']},
   ram:{label:'RAM',n:'RAM bellek',lead:'Bellek modülü üzerindeki',sys:true,
     ports:['altın kontak yüzeyleri','bellek çipleri','ısı yayıcı yapısı'],
     portLabel:'Kontak yüzeyleri ve çip yapısı',
     detNoun:'Bellek modülünün',detOk:'sistem tarafından doğru kapasite ve frekans değerleriyle algılandığı',
-    tests:['post','bios','memtest','fiziksel','detect','ports','oyun','stres','uzun','restart']},
+    tests:['post','bios','memtest','fiziksel','detect','ports','oyun','stres','uzun','restart','xmp','ramtek','bios_upd','log','temizlik']},
   ssd:{label:'SSD / depolama',n:'SSD',lead:'SSD üzerindeki',sys:true,
     ports:['M.2 / SATA bağlantı arabirimi','NAND bellek çipleri','kontrolcü bölgesi'],
     portLabel:'Bağlantı arabirimi ve fiziksel yapı',
     detNoun:'SSD\'nin',detOk:'sistem tarafından doğru kapasite ve arabirim bilgileriyle algılandığı',
-    tests:['post','bios','win','ssd','fiziksel','detect','ports','stres','uzun','temp','restart']},
+    tests:['post','bios','win','ssd','fiziksel','detect','ports','stres','uzun','temp','restart','log','format','live','kablo']},
   laptop:{label:'Laptop',n:'Laptop',lead:'Cihaz üzerindeki',sys:true,
     ports:['USB portları','ses giriş ve çıkışları','HDMI çıkışı','şarj girişi','Wi-Fi ve Bluetooth modülü','klavye ve touchpad','hoparlör ve mikrofon'],
     portLabel:'Portlar, kablosuz modül, klavye ve touchpad',
     detNoun:'İşlemci, RAM, ekran kartı ve depolama birimlerinin',detOk:'sistem tarafından doğru şekilde algılandığı',
-    tests:['post','bios','cmos','win','restart','memtest','driver','ssd','gpu','battery','fiziksel','detect','ports','oyun','stres','uzun','temp']},
+    tests:['post','bios','cmos','win','restart','memtest','driver','ssd','gpu','battery','fiziksel','detect','ports','oyun','stres','uzun','temp','bios_upd','temizlik','macun','fan','kablo','ses','ag','usbtest','log','format','live','bench','psualt']},
   monitor:{label:'Monitör',n:'Monitör',lead:'Monitör üzerindeki',sys:false,
     ports:['HDMI ve DisplayPort giriş portları','güç girişi','OSD menü tuşları','arka ışık yapısı'],
     portLabel:'Giriş portları, güç ve OSD menüsü',
     detNoun:'',detOk:'',
-    tests:['post','panel','fiziksel','ports','uzun','restart']},
+    tests:['post','panel','fiziksel','ports','uzun','restart','hz','kablo','temizlik']},
   genel:{label:'Diğer ürün',n:'Ürün',lead:'Ürün üzerindeki',sys:true,
     ports:[],portLabel:'',
     detNoun:'Ürünün',detOk:'sistem tarafından doğru şekilde algılandığı',
-    tests:['post','bios','win','restart','driver','fiziksel','detect','oyun','stres','uzun','temp']}
+    tests:['post','bios','win','restart','driver','fiziksel','detect','oyun','stres','uzun','temp','temizlik','kablo','fan','log','format','bench','psualt']}
 };
 var TM={
   post:'Görüntü, açılış ve POST kontrolü',bios:'BIOS ayarları ve önyükleme',cmos:'BIOS sıfırlama ve sürüm kontrolü',
@@ -259,12 +274,18 @@ var TM={
   gpu:'Ekran çıkışı ve görüntü kalitesi',panel:'Panel testi (ölü piksel, ışık sızıntısı)',battery:'Batarya ve şarj testi',
   temp:'Sıcaklık ve fan takibi',oyun:'Oyun testi',stres:'Yük / stres testi',uzun:'Uzun süreli kullanım testi'
 };
+TM.temizlik='Toz temizliği ve genel bakım';TM.macun='Termal macun ve pad kontrolü';TM.kablo='Kablo ve konnektör kontrolü';
+TM.fan='Fan, sıvı soğutma pompası ve RGB kontrolü';TM.bios_upd='BIOS güncelleme';TM.xmp='XMP / EXPO bellek profili testi';
+TM.ramtek='RAM tek tek ve farklı slotta deneme';TM.psualt='Farklı güç kaynağıyla deneme';TM.onboard='Ekran kartı çıkarıp tümleşik grafik testi';
+TM.log='Olay günlüğü ve hata kaydı incelemesi';TM.ses='Ses giriş / çıkış testi';TM.ag='Ethernet, Wi-Fi ve Bluetooth testi';
+TM.usbtest='USB aygıt ve veri aktarım testi';TM.live='Live USB ile bağımsız işletim sistemi testi';TM.format='Format ve temiz Windows kurulumu';
+TM.bench='Performans (benchmark) testi';TM.hz='Çözünürlük ve yenileme hızı testi';
 var DURID=['oyun','stres'];
 var TK={
-  post:/\bpost\b|açılış/,win:/windows|win\s?kur|işletim sistemi kur|format|kurulum/,
+  post:/\bpost\b|açılış/,win:/windows|win\s?kur|işletim sistemi kur|kurulum/,
   oyun:/oyun|game/,stres:/stres|stress|furmark|prime95|aida|cinebench|yük test/,
-  uzun:/uzun s[üu]re|günlük kullanım|burn.?in/,cmos:/cmos|bios sıfırla|bios güncelle|bios yükle|flash/,
-  bios:/bios|önyükleme|boot/,restart:/yeniden başlat|restart|açma.?kapa|açıp kapa/,
+  uzun:/uzun s[üu]re|günlük kullanım|burn.?in/,cmos:/cmos|bios sıfırla/,
+  bios:/bios(?! (güncelle|yükle|yükselt|sıfırla))|önyükleme|boot/,restart:/yeniden başlat|restart|açma.?kapa|açıp kapa/,
   detect:/algıla|işlemci kontrol|tanıma/,memtest:/memtest|ram test|bellek test|bellek tara|ram tara/,
   fiziksel:/fiziksel|görsel|yanık|oksit|şiş|kırık|sıvı/,driver:/sürücü|driver|güncelleme/,
   temp:/sıcaklık|\bfan\b|\bısı\b|temp/,ports:/usb|\bport|slot|ethernet|ses giriş|bağlantı/,
@@ -348,6 +369,19 @@ var RESULTS=[
   {id:'fixed',label:'Arıza tespit edildi ve giderildi',dl:'Tespit edilen ve giderilen arıza',ph:'örn: bozuk kondansatör'},
   {id:'misuse',label:'Kullanıcı kaynaklı / garanti dışı',dl:'Tespit edilen durum',ph:'örn: sıvı teması izleri ve oksitlenme'}
 ];
+var NOTES=[
+  {id:'teslim',label:'Ürün teslime hazır',text:'Ürün mevcut haliyle müşteriye teslim edilebilir durumdadır.'},
+  {id:'ortam',label:'Kullanım ortamı kontrolü',text:'Sorunun kullanım ortamından (güç kaynağı, kablo bağlantıları, sürücü ve yazılım yapılandırması) kaynaklanma ihtimaline karşı bu unsurların da kontrol edilmesi önerilmektedir.'},
+  {id:'tekrar',label:'Tekrarlarsa tekrar servise',text:'Şikâyetin tekrarlanması halinde, ortaya çıktığı koşulların not edilmesiyle birlikte ürünün tekrar servise iletilmesi önerilmektedir.'},
+  {id:'garanti',label:'Garanti kapsamında',text:'Gerçekleştirilen işlemler garanti kapsamında yürütülmüştür.'}
+];
+var BLOCKS=[
+  {id:'intro',label:'Giriş: şikâyete istinaden kontroller yapıldı'},
+  {id:'inter',label:'Aralıklı şikâyet, uzun süreli inceleme cümlesi'},
+  {id:'obs',label:'Test sonu: problemle karşılaşılmamıştır'},
+  {id:'portx',label:'Bağlantı noktaları ek cümlesi'},
+  {id:'stable',label:'Sonuç: stabil ve sorunsuz çalışmıştır'}
+];
 var LEVELS=[{id:1,label:'Normal'},{id:2,label:'Uzun'},{id:3,label:'Çok uzun · detaylı'}];
 
 /* ---------- Test cümleleri ---------- */
@@ -402,15 +436,89 @@ var TX={
   mid:'Ürün uzun süreli olarak yük altında ve günlük kullanım senaryolarında test edilmiştir.',
   long:'Bunun yanı sıra ürün uzun süreli olarak yük altında ve günlük kullanım senaryolarında test edilmiş, farklı başlangıç, kapatma ve yeniden başlatma işlemleriyle çalışma davranışı gözlemlenmiştir.'}
 };
-var G_CHECK=['bios','cmos','win','restart','memtest','driver','fiziksel','ssd','psu','gpu','panel','battery'];
+var ok1=function(t){return function(c){return t.a+(c.ok&&t.b?' '+t.b:'')}};
+Object.assign(TX,{
+ temizlik:{short:'toz temizliği ve genel bakım',mid:'Ürün üzerindeki toz ve kir temizlenmiştir.',long:'Ürün üzerindeki toz ve kir birikimi uygun yöntemlerle temizlenmiş, soğutma yüzeyleri ve bağlantı alanları kontrol edilmiştir.'},
+ macun:{short:'termal macun ve pad kontrolü',mid:'Termal macun ve termal pad durumu kontrol edilmiştir.',long:'Soğutucu sökülerek termal macun ve termal pad durumu ile temas yüzeyleri kontrol edilmiştir.'},
+ kablo:{short:'kablo ve konnektör kontrolü',mid:'Güç ve data kabloları ile konnektör bağlantıları kontrol edilmiştir.',long:ok1({a:'Güç ve data kabloları ile konnektör bağlantıları tek tek kontrol edilmiş, gevşeklik, hasar ve temassızlık yönünden incelenmiştir.',b:'Bağlantılarda olumsuz bir durum görülmemiştir.'})},
+ fan:{short:'fan, pompa ve RGB kontrolü',mid:'Fan, sıvı soğutma pompası ve RGB aydınlatmanın çalışma durumu kontrol edilmiştir.',long:ok1({a:'Kasa ve işlemci fanları, sıvı soğutma pompası ve RGB/ARGB aydınlatma bağlantılarının çalışma durumu ile devirleri kontrol edilmiştir.',b:'Tümünün normal çalıştığı görülmüştür.'})},
+ bios_upd:{short:'BIOS güncelleme',mid:'BIOS güncel sürüme yükseltilerek sistem yeniden test edilmiştir.',long:'BIOS güncel sürüme yükseltilmiş, güncelleme sonrasında varsayılan ayarlarla sistemin açılış ve çalışma davranışı yeniden test edilmiştir.'},
+ xmp:{short:'XMP/EXPO bellek profili testi',mid:'Bellek XMP/EXPO profili açılıp kapatılarak sistem kararlılığı kontrol edilmiştir.',long:'Bellek XMP/EXPO profili hem etkin hem devre dışı durumda test edilmiş, her iki durumda sistemin açılış ve çalışma kararlılığı değerlendirilmiştir.'},
+ ramtek:{short:'RAM tek tek ve farklı slotta deneme',mid:'RAM modülleri tek tek ve farklı slotlarda denenmiştir.',long:'RAM modülleri tek tek ve farklı slot kombinasyonlarında denenmiş, her kombinasyonda sistemin açılış davranışı gözlemlenmiştir.'},
+ psualt:{short:'farklı güç kaynağıyla deneme',mid:'Sistem farklı bir test güç kaynağıyla çalıştırılarak denenmiştir.',long:'Güç kaynağı kaynaklı bir etkiyi elemek amacıyla sistem farklı bir test güç kaynağıyla da çalıştırılmış, davranışı karşılaştırılmıştır.'},
+ onboard:{short:'ekran kartı çıkarılarak tümleşik grafik testi',mid:'Ekran kartı çıkarılarak tümleşik grafik çıkışı üzerinden görüntü alma denenmiştir.',long:'Ekran kartı çıkarılarak tümleşik grafik çıkışı üzerinden sistem denenmiş, sorunun ekran kartı kaynaklı olup olmadığı değerlendirilmiştir.'},
+ log:{short:'olay günlüğü ve hata kaydı incelemesi',mid:'Windows olay günlüğü ve hata kayıtları incelenmiştir.',long:ok1({a:'Windows olay günlüğü, kritik hata kayıtları ve varsa çökme dökümleri incelenmiş, şikâyet anına ait bir kayıt olup olmadığı araştırılmıştır.',b:'Sorunu işaret eden bir kayda rastlanmamıştır.'})},
+ ses:{short:'ses testi',mid:'Ses giriş ve çıkışları test edilmiştir.',long:ok1({a:'Hoparlör, kulaklık ve mikrofon giriş/çıkışları üzerinden ses testi yapılmış, kesinti, cızırtı ve ses kaybı yönünden dinlenmiştir.',b:'Olumsuz bir durum görülmemiştir.'})},
+ ag:{short:'ağ ve kablosuz bağlantı testi',mid:'Ethernet, Wi-Fi ve Bluetooth bağlantıları test edilmiştir.',long:ok1({a:'Ethernet, Wi-Fi ve Bluetooth bağlantıları test edilmiş, bağlantı kopması ve hız düşüşü yönünden gözlemlenmiştir.',b:'Bağlantılarda olumsuz bir durum görülmemiştir.'})},
+ usbtest:{short:'USB aygıt testi',mid:'USB portlarına farklı aygıtlar takılarak algılama ve veri aktarımı denenmiştir.',long:ok1({a:'Tüm USB portlarına farklı aygıtlar takılarak algılama, veri aktarımı ve yük altında bağlantı kararlılığı test edilmiştir.',b:'Portlarda herhangi bir aksama görülmemiştir.'})},
+ live:{short:'live USB ile bağımsız işletim sistemi testi',mid:'Harici bir live işletim sistemi üzerinden sistem denenerek yazılım kaynaklı bir durum olup olmadığı kontrol edilmiştir.',long:'Yazılım kaynaklı olasılığı elemek için harici USB belleğe hazırlanan bağımsız bir işletim sistemi (live) üzerinden sistem çalıştırılmış ve davranışı gözlemlenmiştir.'},
+ format:{short:'format ve temiz Windows kurulumu',mid:'Disk biçimlendirilerek temiz bir işletim sistemi kurulumu yapılmıştır.',long:'Disk biçimlendirilerek temiz bir işletim sistemi kurulumu yapılmış, kurulum sonrası sistemin açılış ve çalışma davranışı takip edilmiştir.'},
+ bench:{short:'performans (benchmark) testi',mid:'Sistemin performansı benchmark testleriyle ölçülmüştür.',long:ok1({a:'Sistemin performansı benchmark testleriyle ölçülmüş, sonuçlar ürünün beklenen performans aralığıyla karşılaştırılmıştır.',b:'Sonuçlar beklenen aralıkta çıkmıştır.'})},
+ hz:{short:'çözünürlük ve yenileme hızı testi',mid:'Desteklenen çözünürlük ve yenileme hızı ayarları denenmiştir.',long:ok1({a:'Desteklenen tüm çözünürlük ve yenileme hızı ayarları denenmiş, her modda görüntü kararlılığı gözlemlenmiştir.',b:'Görüntü kaybı veya bozulma yaşanmamıştır.'})}
+});
+var ALT={
+ bios:{mid:['BIOS ekranı üzerinden ayarlar ve önyükleme sırası kontrol edilmiştir.','Önyükleme sırası ve BIOS ayarları incelenmiştir.'],
+  long:['Şikâyet kapsamında BIOS ayarları ve önyükleme sırası detaylı olarak incelenmiş, sistemin farklı açılış senaryolarındaki davranışı değerlendirilmiştir.','BIOS ayarları, önyükleme sırası ve açılış seçenekleri kontrol edilmiş, yeniden başlatma sonrasında sistemin davranışı takip edilmiştir.']},
+ cmos:{mid:['CMOS sıfırlanarak BIOS varsayılan ayarlara döndürülmüş ve sistem yeniden denenmiştir.','BIOS fabrika ayarlarına döndürülerek sistem tekrar test edilmiştir.'],
+  long:['CMOS sıfırlama yapılarak BIOS varsayılan ayarlara alınmış, BIOS sürümü kontrol edilmiş ve ayarların kalıcı olup olmadığı izlenmiştir.','BIOS fabrika ayarlarına döndürülmüş, sürüm bilgisi kontrol edilmiş ve sistem yeniden test edilerek ayarların korunması takip edilmiştir.']},
+ win:{mid:['Windows kurulumu yapılmış, kurulum sonrasında sistemin açılış ve yeniden başlatma davranışı izlenmiştir.','Test amacıyla Windows işletim sistemi kurulmuş, kurulum sonrası açılış ve yeniden başlatma işlemleri takip edilmiştir.'],
+  long:[function(c){return 'Test amacıyla Windows işletim sistemi kurulmuş, kurulum sonrası açılış ve yeniden başlatma işlemleri adım adım izlenmiştir. Farklı başlangıç senaryolarında sistemin işletim sistemine geçişte takılması, BIOS ekranına dönmesi veya beklenmedik güç kesintisi yaşaması gibi durumlar gözlemlenmiştir.'+(c.ok?' Bu süreçte herhangi bir güç kesintisi veya açılış problemiyle karşılaşılmamıştır.':'')},
+   function(c){return 'Windows kurulumu tamamlanarak kurulum sonrası açılış ve yeniden başlatma işlemleri takip edilmiş, işletim sistemine geçiş davranışı farklı başlangıç senaryolarıyla değerlendirilmiştir.'+(c.ok?' Herhangi bir açılış veya güç problemi gözlemlenmemiştir.':'')}]},
+ restart:{mid:['Sistem tekrarlı olarak açılıp kapatılmış, yeniden başlatma davranışı izlenmiştir.','Açma, kapatma ve yeniden başlatma işlemleri tekrarlanarak sistemin davranışı gözlemlenmiştir.'],
+  long:['Sistem farklı senaryolarda defalarca açılıp kapatılmış, yeniden başlatılmış ve müşterinin bildirdiği sorunun ortaya çıkıp çıkmadığı gözlemlenmiştir.','Açma, kapatma ve yeniden başlatma işlemleri farklı koşullarda tekrarlanmış, şikâyete konu davranışın oluşup oluşmadığı takip edilmiştir.']},
+ memtest:{mid:['Bellek modülleri hata taraması ile test edilmiştir.','RAM modüllerinin çalışma durumu hata taramasıyla kontrol edilmiştir.'],
+  long:[function(c){return 'Bellek modülleri ve slotları kontrol edilmiş, detaylı hata taraması uygulanmıştır.'+(c.ok?' Tarama boyunca bellek hatası görülmemiştir.':'')},
+   function(c){return 'RAM modülleri tek tek ve birlikte test edilerek çalışma kararlılığı değerlendirilmiştir.'+(c.ok?' Herhangi bir hata tespit edilmemiştir.':'')}]},
+ driver:{mid:['Sürücüler ve güncellemeler gözden geçirilmiştir.','Aygıt sürücülerinin güncel olup olmadığı kontrol edilmiştir.'],
+  long:['Sürücü ve güncelleme durumu incelenmiş, güncel sürücülerle sistemin davranışı yeniden değerlendirilmiştir.','Gerekli sürücüler yüklenip güncellenmiş, sürücü kaynaklı bir durum olup olmadığı kontrol edilmiştir.']},
+ fiziksel:{mid:['Ürün, fiziksel hasar yönünden gözle kontrol edilmiştir.','Ürünün yüzeyi ve bağlantı alanları görsel olarak incelenmiştir.'],
+  long:[function(c){return 'Ürünün yüzeyi, lehim noktaları ve bağlantı alanları yanık, oksitlenme, şişme, sıvı teması veya fiziksel hasar yönünden detaylı olarak incelenmiştir.'+(c.ok?' Fiziksel bir hasara rastlanmamıştır.':'')},
+   function(c){return 'Görsel incelemede yanık, kırık, eğik pin, sıvı teması ve oksitlenme gibi hasar belirtileri araştırılmıştır.'+(c.ok?' Bu türden bir bulguya rastlanmamıştır.':'')}]},
+ temp:{mid:['Sıcaklık ve fan devirleri çalışma süresince izlenmiştir.','Çalışma sırasındaki sıcaklık değerleri ve fan davranışı kontrol edilmiştir.'],
+  long:[function(c){return 'Yük altında sıcaklık değerleri ve fan devirleri izlenmiş, ısınmaya bağlı bir kapanma veya performans kaybı olup olmadığı değerlendirilmiştir.'+(c.ok?' Sıcaklıklar normal sınırlar içinde kalmıştır.':'')},
+   function(c){return 'Test süresince sıcaklık ve fan verileri takip edilmiş, ısıl kaynaklı bir sorun oluşup oluşmadığı gözlemlenmiştir.'+(c.ok?' Sıcaklık değerlerinde olumsuz bir durum görülmemiştir.':'')}]},
+ oyun:{mid:[function(c){return 'Sistem stabilitesi, '+(c.d?c.d+' süreyle ':'')+'oyun oynatılarak test edilmiştir.'},function(c){return 'Kararlılığı ölçmek için '+(c.d?c.d+' ':'')+'oyun testi uygulanmıştır.'}],
+  long:[function(c){return 'Sistemin kararlılığını ölçmek için '+(c.d?c.d+' süreyle ':'')+'oyun testi uygulanmış, bu süre boyunca performans ve çalışma durumu takip edilmiştir.'},function(c){return 'Stabilite kontrolü kapsamında '+(c.d?c.d+' boyunca ':'')+'oyun oynatılarak sistemin performansı ve çalışma durumu gözlemlenmiştir.'}]},
+ stres:{mid:[function(c){return 'Sisteme '+(c.d?c.d+' süreyle ':'')+'yük (stres) testi uygulanmıştır.'},function(c){return 'Yük altındaki davranışı görmek için '+(c.d?c.d+' ':'')+'stres testi yapılmıştır.'}],
+  long:[function(c){return 'Sisteme '+(c.d?c.d+' süreyle ':'')+'yük (stres) testi uygulanmış, test boyunca sıcaklık ve çalışma kararlılığı izlenmiştir.'},function(c){return 'Yük altındaki kararlılığı ölçmek için '+(c.d?c.d+' boyunca ':'')+'stres testi yapılmış, sistem davranışı sürekli takip edilmiştir.'}]},
+ uzun:{mid:['Ürün uzun süre çalıştırılarak günlük kullanım koşullarında izlenmiştir.','Uzun süreli kullanım koşullarında çalışma davranışı gözlemlenmiştir.'],
+  long:['Ürün uzun süre boyunca yük altında ve günlük kullanıma uygun senaryolarda çalıştırılmış, çalışma davranışı kesintisiz takip edilmiştir.','Ayrıca ürün uzun süreli kullanımda denenmiş, farklı açma, kapama ve yeniden başlatma döngülerinde davranışı izlenmiştir.']},
+ ssd:{mid:['SSD sağlık bilgileri (SMART) ve okuma/yazma performansı incelenmiştir.','SSD\'nin sağlık durumu ve hızı kontrol edilmiştir.'],
+  long:[function(c){return 'SSD sağlık bilgileri (SMART) okunmuş, okuma/yazma hızları ölçülmüş ve disk bozuk sektör yönünden taranmıştır.'+(c.ok?' Sağlık veya hız kaynaklı bir sorun görülmemiştir.':'')},
+   function(c){return 'Disk sağlığı ve performansı detaylı olarak test edilmiş, hata ve hız düşüşü yönünden değerlendirilmiştir.'+(c.ok?' Olumsuz bir bulguya rastlanmamıştır.':'')}]},
+ psu:{mid:['Güç kaynağının çıkış voltajları ölçülerek kontrol edilmiştir.','+12V, +5V ve +3.3V hatlarının voltajları kontrol edilmiştir.'],
+  long:[function(c){return 'Güç kaynağı çıkış hatları (+12V, +5V, +3.3V) yük altında ölçülmüş, voltajların tolerans içinde kalıp kalmadığı değerlendirilmiştir.'+(c.ok?' Voltajlar tolerans sınırları içinde ölçülmüştür.':'')},
+   function(c){return 'Voltaj ölçümleri farklı yük seviyelerinde tekrarlanmış, hatların kararlılığı kontrol edilmiştir.'+(c.ok?' Değerler normal aralıkta seyretmiştir.':'')}]},
+ gpu:{mid:['Görüntü çıkışları ve görüntü kalitesi test edilmiştir.','Ekran çıkışlarından görüntü alınarak görüntü kalitesi incelenmiştir.'],
+  long:[function(c){return 'Tüm ekran çıkışlarından görüntü alınmış, çizgilenme, renk bozulması ve artefakt yönünden görüntü kalitesi değerlendirilmiştir.'+(c.ok?' Bozulma görülmemiştir.':'')},
+   function(c){return 'Görüntü aktarımı farklı çıkışlarda denenmiş, görüntü kalitesi bozulma ve artefakt açısından incelenmiştir.'+(c.ok?' Herhangi bir bozulma saptanmamıştır.':'')}]},
+ panel:{mid:['Panel tam ekran renk testleriyle kontrol edilmiştir.','Panelde ölü piksel ve ışık sızıntısı taraması yapılmıştır.'],
+  long:[function(c){return 'Panel farklı renk ve parlaklık seviyelerinde test edilmiş, ölü piksel, ışık sızıntısı ve renk homojenliği incelenmiştir.'+(c.ok?' Herhangi bir kusura rastlanmamıştır.':'')},
+   function(c){return 'Tam ekran test görüntüleriyle panel taranmış, piksel hataları ve aydınlatma düzgünlüğü değerlendirilmiştir.'+(c.ok?' Panelde olumsuz bir bulgu görülmemiştir.':'')}]},
+ battery:{mid:['Batarya durumu ve şarj davranışı test edilmiştir.','Şarj ve batarya sağlığı kontrol edilmiştir.'],
+  long:[function(c){return 'Batarya sağlığı ölçülmüş, şarj olma ve şarjdan çalışma davranışı izlenmiş, adaptör çıkışı kontrol edilmiştir.'+(c.ok?' Olumsuz bir durum görülmemiştir.':'')},
+   function(c){return 'Şarj işlemi ve batarya davranışı farklı kullanım koşullarında takip edilmiş, adaptörün çıkış değerleri incelenmiştir.'+(c.ok?' Herhangi bir sorun gözlemlenmemiştir.':'')}]}
+};
+var G_CHECK=['bios','cmos','bios_upd','format','win','live','restart','memtest','ramtek','xmp','driver','fiziksel','temizlik','macun','kablo','fan','psualt','onboard','log','ses','ag','usbtest','hz','ssd','psu','gpu','panel','battery'];
 var G_PORT=['ports','detect'];
-var G_STAB=['oyun','stres','uzun','temp'];
+var G_STAB=['oyun','stres','bench','uzun','temp'];
+var INTER2='Şikâyetin zaman zaman ortaya çıkabileceği göz önünde bulundurularak ürün, kısa süreli bir açılış testiyle yetinilmeden uzun süreli ve farklı kullanım senaryolarında ayrıntılı biçimde incelenmiştir.';
 var INTER='Şikâyetin aralıklı olarak meydana gelme ihtimali göz önünde bulundurularak ürün yalnızca kısa süreli açılış testine tabi tutulmamış, uzun süreli ve farklı kullanım senaryolarını kapsayacak şekilde detaylı olarak incelenmiştir.';
 
 /* ---------- Durum ---------- */
+Object.assign(TK,{
+  temizlik:/temizl|\btoz\b|hava bas|fırça/,macun:/macun|termal|\bpad\b/,kablo:/kablo|konnekt/,
+  fan:/\bfan|pompa|\brgb|argb|sıvı soğut/,bios_upd:/bios (güncelle|yükle|yükselt)|güncel bios|flash/,
+  xmp:/xmp|expo|docp|ram hız|frekans/,ramtek:/tek tek|slot değiş|farklı slot|tek ram|ram yer/,
+  psualt:/farklı (güç|psu)|başka (güç|psu)|harici (güç|psu)|test psu/,onboard:/onboard|tümleşik|ekran kartı\S* çıkar|ekran kartsız/,
+  log:/olay günlü|event|minidump|\blog\b|dump|hata kayıt/,ses:/ses test|hoparlör|mikrofon|ses kart/,
+  ag:/\bağ\b|ethernet|wi-?fi|bluetooth|internet|ping/,usbtest:/usb (test|aygıt|cihaz|yük|veri)/,
+  live:/\blive\b|linux|ubuntu|usb boot|bağımsız işletim/,format:/format|temiz kurulum|sıfırdan kur/,
+  bench:/benchmark|3dmark|\bpuan/,hz:/\bhz\b|yenileme|çözünürlük/
+});
 var DUR_RE=/(\d+(?:[.,]\d+)?)\s*(saat|dakika|dak|sa|st|dk)\b/;
-function defDur(){return {oyun:{n:'1',unit:'saat'},stres:{n:'30',unit:'dakika'}}}
-var st={product:null,level:2,cSel:{},cText:'',wText:'',tests:{},dur:defDur(),result:null,detail:'',gap:true,seed:1};
+function defDur(){return {oyun:{n:'',unit:'saat'},stres:{n:'',unit:'saat'}}}
+var st={product:null,level:2,cSel:{},cText:'',wText:'',tests:{},dur:defDur(),result:null,detail:'',gap:true,seed:1,repeat:true,quoteAll:false,notes:{},blocks:{intro:true,inter:true,obs:true,portx:true,stable:true}};
 var prevAct={},dirty=false;
 var STORE='srw-v1';
 
@@ -474,55 +582,61 @@ function extraSentence(f){
 
 /* ---------- Üretim ---------- */
 function generate(){
-  var r=rng(st.seed*9973+7),pick=function(a){return a[Math.floor(r()*a.length)]};
+  var pick=function(a){var k=st.seed+'|'+a.length+'|'+String(a[0]).slice(0,40),h=2166136261;for(var i=0;i<k.length;i++){h=Math.imul(h^k.charCodeAt(i),16777619)}return a[(h>>>0)%a.length]};
   var pc=P[pk()],ok=st.result==='none',lv=st.level;
   var E=effective(),eff=E.eff,sel=function(id){return !!eff[id]};
   var ci=complaintInfo();
   var ctx=function(id){return {ok:ok,level:lv,pc:pc,d:durTxt(eff[id]),da:durAdj(eff[id])}};
   var many=ci.phrases.length>1,C=join(ci.phrases);
-  var cIntro=ci.phrases.length?'Müşteri tarafından iletilen '+C+(many?' şikâyetlerine':' şikâyetine')+' istinaden':'Müşteri tarafından bildirilen şikâyete istinaden';
-  var cNom=ci.phrases.length?'müşteri tarafından belirtilen '+C+(many?' şikâyetleri':' şikâyeti'):'müşteri tarafından bildirilen şikâyet';
+  var cIntro=ci.phrases.length?pick(['Müşteri tarafından iletilen '+C+(many?' şikâyetlerine':' şikâyetine')+' istinaden','Müşteri tarafından bildirilen '+C+(many?' şikâyetleri':' şikâyeti')+' doğrultusunda','Müşterinin ilettiği '+C+(many?' şikâyetlerine':' şikâyetine')+' yönelik olarak']):pick(['Müşteri tarafından bildirilen şikâyete istinaden','Müşteri tarafından bildirilen şikâyet doğrultusunda','Müşterinin bildirdiği şikâyete yönelik olarak']);
+  var cNom=(st.repeat&&ci.phrases.length)?pick(['müşteri tarafından belirtilen ','müşteri tarafından bildirilen '])+C+(many?' şikâyetleri':' şikâyeti'):'müşteri tarafından bildirilen şikâyet';
 
+  var verb1=pick(['gerekli kontroller gerçekleştirilmiştir.','ilgili kontroller yapılmıştır.','gerekli inceleme ve kontroller gerçekleştirilmiştir.']);
   /* Giriş */
   var A=[];
   if(sel('post')){
     if(pc.sys){
-      A.push(ok?(lv===1?'Windows ortamında sorunsuz şekilde görüntü alınmış, sistemin açılış ve POST aşamaları kontrol edilmiştir.':'Windows ortamında sorunsuz şekilde görüntü alınmış, sistemin açılış ve POST aşamaları detaylı olarak kontrol edilmiştir.')
+      A.push(ok?(lv===1?pick(['Windows ortamında sorunsuz şekilde görüntü alınmış, sistemin açılış ve POST aşamaları kontrol edilmiştir.','Ürün Windows ortamında sorunsuz şekilde görüntü vermiş, açılış ve POST aşamaları kontrol edilmiştir.']):pick(['Windows ortamında sorunsuz şekilde görüntü alınmış, sistemin açılış ve POST aşamaları detaylı olarak kontrol edilmiştir.','Ürün Windows ortamında sorunsuz şekilde görüntü vermiş, sistemin açılış ve POST aşamaları ayrıntılı olarak incelenmiştir.']))
         :'Ürün Windows ortamında test edilmiş, sistemin açılış ve POST aşamaları kontrol edilmiştir.');
     }else{
       A.push(ok?(lv===1?'Ürün Windows ortamında bağlanarak sorunsuz şekilde görüntü alınmış, açılış ve görüntü aktarım davranışı kontrol edilmiştir.':'Ürün Windows ortamında bağlanarak sorunsuz şekilde görüntü alınmış, açılış ve görüntü aktarım davranışı detaylı olarak kontrol edilmiştir.')
         :'Ürün Windows ortamında bağlanarak test edilmiş, açılış ve görüntü aktarım davranışı kontrol edilmiştir.');
     }
   }
-  if(lv===1)A.push(cIntro+' gerekli kontroller gerçekleştirilmiştir.');
-  else if(lv===2)A.push(pick([cIntro+' gerekli donanım ve stabilite kontrolleri gerçekleştirilmiştir.',cIntro+' gerekli kontroller gerçekleştirilmiş, ürünün çalışma davranışı farklı kullanım senaryolarında incelenmiştir.']));
-  else{A.push(cIntro+' gerekli kontroller gerçekleştirilmiştir.');if(ci.inter)A.push(INTER)}
-  if(ci.extra.length){
+  if(!st.blocks.intro){}
+  else if(lv===1)A.push(cIntro+' '+verb1);
+  else if(lv===2)A.push(pick([cIntro+' gerekli donanım ve stabilite kontrolleri gerçekleştirilmiştir.',cIntro+' gerekli kontroller gerçekleştirilmiş, ürünün çalışma davranışı farklı kullanım senaryolarında incelenmiştir.',cIntro+' gerekli kontroller yapılmış, sistemin çalışma kararlılığı farklı yönlerden değerlendirilmiştir.']));
+  else{A.push(cIntro+' '+verb1)}
+  if(lv>=2&&st.blocks.inter&&ci.inter)A.push(pick([INTER,INTER2]));
+  var rawC=st.cText.trim().replace(/[.\s]+$/,'');
+  if(st.quoteAll&&rawC){
+    A.push(pick(['Ayrıca müşteri beyanında yer alan “'+rawC+'” durumu da kontrol kapsamına alınmıştır.','Bunun yanı sıra müşteri beyanında yer alan “'+rawC+'” ifadesi de inceleme kapsamına dahil edilmiştir.']));
+  }else if(ci.extra.length){
     var q=ci.extra.map(function(f){return '“'+f+'”'});
-    A.push('Ayrıca müşteri beyanında yer alan '+join(q)+(q.length>1?' durumları':' durumu')+' da kontrol kapsamına alınmıştır.');
+    A.push(pick(['Ayrıca müşteri beyanında yer alan '+join(q)+(q.length>1?' durumları':' durumu')+' da kontrol kapsamına alınmıştır.','Bunun yanı sıra müşteri beyanında yer alan '+join(q)+(q.length>1?' ifadeleri':' ifadesi')+' de inceleme kapsamına dahil edilmiştir.']));
   }
 
   /* Gözlem cümlesi */
   var stabSel=G_STAB.filter(sel);
   var obsJoined=join(ci.obs,'veya');
-  var obsSentence=ok?pick(['Test süresince '+obsJoined+' gibi herhangi bir problemle karşılaşılmamıştır.','Testler sırasında sistemde '+obsJoined+' gibi herhangi bir olumsuzluk yaşanmamıştır.']):'Test sonuçları kayıt altına alınmıştır.';
+  var obsSentence=ok?pick(['Test süresince '+obsJoined+' gibi herhangi bir problemle karşılaşılmamıştır.','Testler sırasında sistemde '+obsJoined+' gibi herhangi bir olumsuzluk yaşanmamıştır.','Test boyunca '+obsJoined+' gibi herhangi bir sorun gözlemlenmemiştir.']):'Test sonuçları kayıt altına alınmıştır.';
 
   /* Ports ve algılama */
   function portsText(c){
     if(!pc.ports.length)return '';
     var base=pc.lead+' '+join(pc.ports);
-    var s=base+' kontrol edilmiş'+(ok?' olup herhangi bir sorun görülmemiştir.':', çalışma durumları kayıt altına alınmıştır.');
-    if(lv===3)s+=' Bağlantı noktalarının çalışma durumları ayrıca incelenmiş, kontak ve bağlantı kalitesi yönünden değerlendirilmiştir.';
+    var s=ok?pick([base+' kontrol edilmiş olup herhangi bir sorun görülmemiştir.',base+' tek tek test edilmiş, herhangi bir sorun tespit edilmemiştir.',base+' incelenmiş ve sorunsuz çalıştığı görülmüştür.']):pick([base+' kontrol edilmiş, çalışma durumları kayıt altına alınmıştır.',base+' tek tek test edilmiş, sonuçlar kayıt altına alınmıştır.']);
+    if(lv===3&&st.blocks.portx)s+=' Bağlantı noktalarının çalışma durumları ayrıca incelenmiş, kontak ve bağlantı kalitesi yönünden değerlendirilmiştir.';
     return s;
   }
   function detectText(){
     if(!pc.detNoun)return '';
-    return ok?pc.detNoun+' '+pc.detOk+' doğrulanmıştır.':pc.detNoun+' sistem tarafından algılanma durumu incelenmiştir.';
+    return ok?pc.detNoun+' '+pc.detOk+pick([' doğrulanmıştır.',' kontrol edilerek teyit edilmiştir.']):pc.detNoun+' sistem tarafından algılanma durumu incelenmiştir.';
   }
   function sent(id){
     if(id==='ports')return portsText(ctx(id));
     if(id==='detect')return detectText();
-    var t=TX[id];return fn(lv===3?t.long:t.mid)(ctx(id));
+    var t=TX[id],key=lv===3?'long':'mid',alts=(ALT[id]&&ALT[id][key])||[];return fn(pick([t[key]].concat(alts)))(ctx(id));
   }
   var extraS=E.extras.map(extraSentence);
 
@@ -530,9 +644,9 @@ function generate(){
   var D=(st.detail||'').trim(),R;
   if(!st.result){R=[]}
   else if(st.result==='none'){
-    if(lv===1)R=['Yapılan kontroller sonucunda '+cNom+' servis koşullarında tekrar edilememiş, ürün üzerinde herhangi bir arıza tespit edilmemiştir.'];
-    else if(lv===2)R=['Yapılan donanım ve stabilite testleri sonucunda '+cNom+' servis koşullarında tekrar edilememiştir. Ürün üzerinde herhangi bir donanımsal arıza tespit edilmemiş olup ürün, gerçekleştirilen testler boyunca stabil ve sorunsuz şekilde çalışmıştır.'];
-    else R=['Yapılan kapsamlı donanım, bağlantı ve stabilite testleri sonucunda '+cNom+' servis koşullarında tekrar edilememiştir. '+pc.n+' üzerinde herhangi bir donanımsal arıza tespit edilmemiş olup ürün, gerçekleştirilen testler boyunca stabil ve sorunsuz şekilde çalışmıştır.','Ürün mevcut haliyle kullanıma uygun durumdadır.'];
+    if(lv===1)R=[pick(['Yapılan kontroller sonucunda '+cNom+' servis koşullarında tekrar edilememiş, ürün üzerinde herhangi bir arıza tespit edilmemiştir.','Yapılan kontroller sonucunda ürün üzerinde herhangi bir arıza tespit edilmemiş, '+cNom+' servis ortamında tekrar edilememiştir.'])];
+    else if(lv===2)R=[pick(['Yapılan donanım ve stabilite testleri sonucunda '+cNom+' servis koşullarında tekrar edilememiştir. Ürün üzerinde herhangi bir donanımsal arıza tespit edilmemiş olup ürün, gerçekleştirilen testler boyunca stabil ve sorunsuz şekilde çalışmıştır.','Gerçekleştirilen donanım ve stabilite testleri sonucunda '+cNom+' servis ortamında tekrar edilememiştir. Ürün üzerinde donanımsal bir arıza tespit edilmemiş, ürün test süreci boyunca stabil ve sorunsuz çalışmıştır.'])];
+    else R=['Yapılan kapsamlı donanım, bağlantı ve stabilite testleri sonucunda '+cNom+pick([' servis koşullarında tekrar edilememiştir. ',' servis ortamında tekrar edilememiştir. '])+pc.n+' üzerinde herhangi bir donanımsal arıza tespit edilmemiş olup ürün, gerçekleştirilen testler boyunca stabil ve sorunsuz şekilde çalışmıştır.'];
   }else if(st.result==='found'){
     R=['Yapılan kontroller sonucunda '+cNom+' doğrulanmış olup '+(D||'ürün üzerinde donanımsal bir arıza')+' tespit edilmiştir.'+(lv>=2?' Ürünün onarım veya değişim işlemine alınması gerekmektedir.':'')+(lv===3?' Tespit edilen durum, gerçekleştirilen testler sonucunda teyit edilmiştir.':'')];
   }else if(st.result==='fixed'){
@@ -541,6 +655,8 @@ function generate(){
     R=['Yapılan inceleme sonucunda '+(D||'ürün üzerinde harici etkene bağlı fiziksel hasar')+' tespit edilmiştir. Söz konusu durum kullanıcı kaynaklı olup garanti kapsamı dışında değerlendirilmiştir.'];
   }
 
+  if(!st.blocks.stable)R=R.map(function(x){return x.replace(/tespit edilmemiş(?: olup|,) ürün,? [^.]*? stabil ve sorunsuz (?:şekilde )?çalışmıştır\./,'tespit edilmemiştir.')});
+  NOTES.forEach(function(n){if(st.notes[n.id])R.push(n.text)});
   var paras=[];
   if(lv===1){
     var all=G_CHECK.concat(G_PORT,G_STAB).filter(sel),items=all.map(function(id){
@@ -551,13 +667,13 @@ function generate(){
     var p1=A.slice();
     if(items.length)p1.push('Bu kapsamda '+join(items)+' gerçekleştirilmiştir.');
     extraS.forEach(function(s){p1.push(s)});
-    if(ok&&stabSel.length)p1.push(obsSentence);
+    if(ok&&stabSel.length&&st.blocks.obs)p1.push(obsSentence);
     paras=[p1.join(' '),R.join(' ')];
   }else{
     var B=G_CHECK.filter(sel).map(sent).concat(extraS);
     var Cc=G_PORT.filter(sel).map(sent).filter(Boolean);
     var Dd=stabSel.map(sent);
-    if(stabSel.length)Dd.push(obsSentence);
+    if(stabSel.length&&(st.blocks.obs||!ok))Dd.push(obsSentence);
     if(lv===2){paras=[A.join(' '),B.concat(Cc).join(' '),Dd.join(' '),R.join(' ')]}
     else{paras=[A.join(' '),B.join(' '),Cc.join(' '),Dd.join(' '),R.join(' ')]}
   }
@@ -589,6 +705,8 @@ function buildTests(){
 }
 function buildMisc(){
   $('#results').innerHTML=RESULTS.map(function(x){return '<button type="button" class="chip" role="radio" data-r="'+x.id+'" aria-checked="false">'+esc(x.label)+'</button>'}).join('');
+  $('#blocks').innerHTML=BLOCKS.map(function(n){return '<button type="button" class="chip" data-b="'+n.id+'" aria-pressed="true">'+esc(n.label)+'</button>'}).join('');
+  $('#notes').innerHTML=NOTES.map(function(n){return '<button type="button" class="chip" data-n="'+n.id+'" aria-pressed="false">'+esc(n.label)+'</button>'}).join('');
   $('#levels').innerHTML=LEVELS.map(function(x){return '<button type="button" role="radio" data-l="'+x.id+'" aria-checked="false">'+esc(x.label)+'</button>'}).join('');
 }
 function setVal(el,v){if(el&&el.value!==String(v))el.value=v}
@@ -614,6 +732,10 @@ function paint(E){
   if(rs&&rs.dl){$('#detailLabel').textContent=rs.dl;$('#detail').placeholder=rs.ph}
   setVal($('#detail'),st.detail);
   $('#gap').checked=st.gap;
+  $$('#repSeg button').forEach(function(b){b.setAttribute('aria-checked',(b.dataset.rep==='1')===st.repeat)});
+  $('#quoteAll').checked=st.quoteAll;
+  $$('#blocks .chip').forEach(function(b){b.setAttribute('aria-pressed',!!st.blocks[b.dataset.b])});
+  $$('#notes .chip').forEach(function(b){b.setAttribute('aria-pressed',!!st.notes[b.dataset.n])});
   /* etiketler */
   var ci=complaintInfo(),tags=[];
   var fromText=parseComplaint(st.cText);
@@ -630,7 +752,7 @@ function counts(){
   $('#count').textContent=w+' kelime · '+v.length+' karakter';
 }
 function isEmpty(){
-  return !Object.keys(st.cSel).some(function(k){return st.cSel[k]})&&!st.cText.trim()&&!st.wText.trim()&&!Object.keys(st.tests).some(function(k){return st.tests[k]})&&!st.result;
+  return !Object.keys(st.cSel).some(function(k){return st.cSel[k]})&&!st.cText.trim()&&!st.wText.trim()&&!Object.keys(st.tests).some(function(k){return st.tests[k]})&&!st.result&&!NOTES.some(function(n){return st.notes[n.id]});
 }
 function render(force){
   var txt=isEmpty()?'':generate();
@@ -641,13 +763,13 @@ function update(){
   var E=effective();
   paint(E);render(false);save();
 }
-function save(){try{localStorage.setItem(STORE,JSON.stringify({product:st.product,level:st.level,gap:st.gap}))}catch(e){}}
-function load(){try{var s=JSON.parse(localStorage.getItem(STORE)||'null');if(s){if(s.level>=1&&s.level<=3)st.level=s.level;st.gap=s.gap!==false}}catch(e){}}
+function save(){try{localStorage.setItem(STORE,JSON.stringify({product:st.product,level:st.level,gap:st.gap,blocks:st.blocks}))}catch(e){}}
+function load(){try{var s=JSON.parse(localStorage.getItem(STORE)||'null');if(s){if(s.level>=1&&s.level<=3)st.level=s.level;st.gap=s.gap!==false;if(s.blocks)Object.keys(st.blocks).forEach(function(k){if(typeof s.blocks[k]==='boolean')st.blocks[k]=s.blocks[k]})}}catch(e){}}
 var toastT;
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show')},2200)}
 
 function resetInputs(){
-  st.cSel={};st.cText='';st.wText='';st.tests={};st.dur=defDur();st.result=null;st.detail='';st.seed=1;
+  st.cSel={};st.cText='';st.wText='';st.tests={};st.dur=defDur();st.result=null;st.detail='';st.seed=1;st.notes={};st.quoteAll=false;st.repeat=true;
   $('#cText').value='';$('#wText').value='';
 }
 function defaults(){['post','ports','detect'].forEach(function(id){if(P[pk()].tests.indexOf(id)>=0)st.tests[id]=true})}
@@ -676,6 +798,9 @@ function wire(){
     }else if(b.dataset.c){st.cSel[b.dataset.c]=!st.cSel[b.dataset.c];update()}
     else if(b.dataset.r){st.result=st.result===b.dataset.r?null:b.dataset.r;update()}
     else if(b.dataset.l){st.level=+b.dataset.l;dirty=false;update()}
+    else if(b.dataset.rep){st.repeat=b.dataset.rep==='1';update()}
+    else if(b.dataset.b){st.blocks[b.dataset.b]=!st.blocks[b.dataset.b];update()}
+    else if(b.dataset.n){st.notes[b.dataset.n]=!st.notes[b.dataset.n];update()}
   });
   $('#tests').addEventListener('change',function(e){
     var t=e.target,id=(t.id||'').slice(2);
@@ -692,11 +817,12 @@ function wire(){
   $('#wText').addEventListener('input',function(e){st.wText=e.target.value;update()});
   $('#detail').addEventListener('input',function(e){st.detail=e.target.value;render(false)});
   $('#gap').addEventListener('change',function(e){st.gap=e.target.checked;dirty=false;update()});
+  $('#quoteAll').addEventListener('change',function(e){st.quoteAll=e.target.checked;update()});
   out.addEventListener('input',function(){dirty=true;counts()});
   $('#btn-copy').addEventListener('click',copy);
   $('#m-copy').addEventListener('click',copy);
   $('#m-go').addEventListener('click',function(){$('#paper').scrollIntoView({behavior:'smooth',block:'start'})});
-  $('#btn-regen').addEventListener('click',function(){st.seed++;dirty=false;render(true)});
+  $('#btn-regen').addEventListener('click',function(){if(isEmpty())return;var prev=out.value,i=0;do{st.seed++;i++}while(i<12&&generate()===prev);dirty=false;render(true)});
   $('#btn-apply').addEventListener('click',function(){render(true)});
   $('#btn-clear').addEventListener('click',clearAll);
   $('#btn-example').addEventListener('click',loadExample);
